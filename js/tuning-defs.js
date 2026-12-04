@@ -24,6 +24,8 @@
         meaning: function (v) { return v === 0 ? 'The screen stays still.' : v < 4 ? 'A small rumble on each hit.' : v < 8 ? 'A strong shake on each hit.' : 'The whole screen jumps. It could be too much.'; } },
       { key: 'enemyKnockback', label: 'Enemy knockback', def: 3, min: 0, max: 8, step: 1, fmt: function (v) { return v + ''; },
         meaning: function (v) { return v === 0 ? 'Enemies do not move when hit.' : v < 4 ? 'Enemies slide back a little.' : 'Enemies fly back when hit.'; } },
+      { key: 'pogoBounce', label: 'Pogo bounce', def: 2.5, min: 1, max: 5, step: 0.5, fmt: function (v) { return v + ' tiles'; },
+        meaning: function (v) { return 'Hitting an ant from above bounces you about ' + v + ' tiles up.'; } },
       { key: 'hitsToFill', label: 'Hits to fill the Aoe meter', def: 10, min: 5, max: 20, step: 1, fmt: function (v) { return v + ' hits'; },
         meaning: function (v, t) { var a = t && t.antHP ? t.antHP : 3; return v + ' hits is about ' + Math.max(1, Math.round(v / a)) + ' ants to fill the Aoe meter.'; } }
     ] },

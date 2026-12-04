@@ -24,6 +24,7 @@ html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden
 #t-jump { right: calc(18px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: var(--b); height: var(--b); border-radius: 50% !important; }
 #t-attack { right: calc(18px + var(--b) + 16px + env(safe-area-inset-right, 0px)); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: var(--b); height: var(--b); border-radius: 50% !important; }
 #t-heal { right: calc(26px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--b) + 14px + env(safe-area-inset-bottom, 0px)); width: calc(var(--b) * .72); height: calc(var(--b) * .72); border-radius: 50% !important; font-size: calc(var(--b) * .16) !important; }
+#t-down { right: calc(18px + var(--b) * 2 + 16px + 14px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--b) * .14 + env(safe-area-inset-bottom, 0px)); width: max(56px, calc(var(--b) * .72)); height: max(56px, calc(var(--b) * .72)); border-radius: 50% !important; font-size: calc(var(--b) * .15) !important; }
 #t-up { right: calc(18px + var(--b) + 16px + 8px + env(safe-area-inset-right, 0px)); bottom: calc(18px + var(--b) + 14px + env(safe-area-inset-bottom, 0px)); width: calc(var(--b) * .72); height: calc(var(--b) * .72); border-radius: 50% !important; font-size: calc(var(--b) * .15) !important; }
 
 .overlay { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(232, 225, 204, .94); text-align: center; padding: 20px; }

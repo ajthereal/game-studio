@@ -63,7 +63,7 @@
     this.running = false;
     this.freeze = 0;
     this.prev = {};
-    this.stats = { hitsLanded: 0, antsKilled: 0, timesHurt: 0, falls: 0, deaths: 0, heals: 0, jumps: 0, slashes: 0, healCancels: 0 };
+    this.stats = { hitsLanded: 0, antsKilled: 0, timesHurt: 0, falls: 0, deaths: 0, heals: 0, jumps: 0, slashes: 0, healCancels: 0, pogos: 0 };
     this.maxHp = TU.startHealth;
     this.hp = this.maxHp;
     this.silk = 0;
@@ -319,9 +319,10 @@
 
   Main.prototype.slash = function (dir) {
     var h = this.hero, f = this.facing, g = this.add.graphics().setDepth(20);
-    var cx = h.x + (dir === 'up' ? 0 : f * 10), cy = h.y - (dir === 'up' ? 12 : 6);
+    var cx = h.x + (dir === 'fwd' ? f * 10 : 0), cy = h.y - (dir === 'up' ? 12 : dir === 'down' ? -12 : 6);
     var a0, a1;
     if (dir === 'up') { a0 = 200; a1 = 340; }
+    else if (dir === 'down') { a0 = 20; a1 = 160; }
     else if (f === 1) { a0 = -65; a1 = 65; }
     else { a0 = 115; a1 = 245; }
     g.lineStyle(8, INK, 0.95); g.beginPath(); g.arc(cx, cy, 44, Phaser.Math.DegToRad(a0), Phaser.Math.DegToRad(a1)); g.strokePath();
@@ -332,6 +333,7 @@
   Main.prototype.slashBox = function () {
     var h = this.hero, f = this.facing;
     if (this.attackDir === 'up') return new Phaser.Geom.Rectangle(h.x - 22, h.y - 22 - 56, 44, 60);
+    if (this.attackDir === 'down') return new Phaser.Geom.Rectangle(h.x - 22, h.y + 14, 44, 60);
     var x0 = f === 1 ? h.x + 4 : h.x - 4 - 56;
     return new Phaser.Geom.Rectangle(x0, h.y - 26, 56, 40);
   };
@@ -346,7 +348,7 @@
     this.stats.hitsLanded++;
     this.silk = Math.min(TU.hitsToFill, this.silk + 1);
     var dir = a.zone.x >= this.hero.x ? 1 : -1;
-    if (this.attackDir === 'up') dir = 0;
+    if (this.attackDir === 'up' || this.attackDir === 'down') dir = 0;
     a.zone.body.setVelocityX(dir * TU.enemyKnockback * 70);
     if (TU.enemyKnockback > 0) a.zone.body.setVelocityY(-60 - TU.enemyKnockback * 8);
     if (a.state === 'tell') { a.mark.setVisible(false); }
@@ -363,6 +365,14 @@
       GSAudio.play('kill');
     } else GSAudio.play('hit');
     this.paintHud();
+    // pogo: a down-slash that connects bounces the hero up (once per slash) and frees the next down-slash
+    if (this.attackDir === 'down' && !this.swingPogo) {
+      this.swingPogo = true;
+      this.hero.body.setVelocityY(-Math.sqrt(2 * BASE_G * TU.floatiness * TU.pogoBounce * TILE));
+      this.jumping = false; this.cut = true;
+      this.attackReady = Math.min(this.attackReady, t + 0.08);
+      this.stats.pogos = (this.stats.pogos || 0) + 1;
+    }
   };
 
   Main.prototype.resetAnt = function (a) {
@@ -451,8 +461,8 @@
       if (pressed('attack') && control && t >= this.attackReady) {
         this.attackReady = t + TU.attackCooldown;
         this.attackStart = t;
-        this.attackDir = c.up ? 'up' : 'fwd';
-        this.swingHit = {};
+        this.attackDir = c.up ? 'up' : (c.down && !onGround ? 'down' : 'fwd');
+        this.swingHit = {}; this.swingPogo = false;
         this.stats.slashes++;
         this.slash(this.attackDir);
         GSAudio.play('slash');

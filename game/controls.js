@@ -1,8 +1,8 @@
 // One place for all inputs: keyboard, gamepad and on-screen touch buttons, all at once.
 window.GSControls = (function () {
-  var KEYS = ['left', 'right', 'up', 'jump', 'attack', 'heal'];
+  var KEYS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'heal'];
   var KEYMAP = {
-    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
+    ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down',
     KeyZ: 'jump', KeyJ: 'jump', Space: 'jump', KeyX: 'attack', KeyK: 'attack', KeyC: 'heal', KeyL: 'heal'
   };
   var kb = {}, touch = {}, pad = {};
@@ -95,6 +95,7 @@ window.GSControls = (function () {
       if (ax < -0.35 || b(14)) pad.left = true;
       if (ax > 0.35 || b(15)) pad.right = true;
       if (ay < -0.5 || b(12)) pad.up = true;
+      if (ay > 0.5 || b(13)) pad.down = true;
       if (b(0)) pad.jump = true;
       if (b(2)) pad.attack = true;
       if (b(3) || b(4)) pad.heal = true;

@@ -95,8 +95,44 @@ Single page, hash router. Persistent top bar: game title (from `title` answer, e
 
 A designer's sketchbook, not a SaaS dashboard. Warm paper background, dark ink text, one accent: vermilion like a hanko seal (fits the samurai hero). Ink-line borders, slightly heavier than hairlines; cards like pinned index cards. A characterful display font for headings (Google Fonts) + a very readable body font. Generous spacing, large type for iPad. Light mode primarily; respect dark mode with an "ink-night" palette. No gradients, no glassmorphism, no emoji. Icons: simple inline SVG strokes. Subtle motion only (save tick, card press).
 
-## Phase 2 (not now)
-Game (Phaser 3, `/game/`), Tuning tab with safe-range sliders + plain-words meaning + A/B presets + reset, Apply button (game reloads with tuning from sheet), hypothesis prompt before Apply ("I think this will make the game feel ___") and after play ("Was I right?"), playtest log (fun 1–5, hardest part, change).
+## Phase 2 — M1 Game Feel (building now)
+
+Goal: Jayden tunes how the game FEELS by moving numbers, then plays to test his guess. Grey-box only: no art, story or names on screen beyond "Varr ant".
+
+### Data (no Apps Script change — the deployed script only knows the 5 tabs)
+Stored in the `answers` tab with special questionIds (latest row per questionId wins, as today):
+- `tuning:current` — value JSON `{values:{...}, hypothesis:"I think this will make the game feel ___"}`, status `locked`. Written by Apply.
+- `tuning:A`, `tuning:B` — saved presets `{values, label}`.
+- `playtest:<uid>` — `{tuningTs, fun:1-5, hardest, change, wasRight:"yes"|"partly"|"no", why}`. One row per play session.
+The question list, Game Doc and progress counters must ignore questionIds containing `:`.
+
+### Unlocking
+A milestone's tools unlock when that milestone becomes current (previous one marked done), not when it is done. So Tuning and Play open as soon as M0 is done.
+
+### The game (`/game/index.html`, Phaser 3 from cdnjs, plain JS)
+- Landscape, scales to fit iPad/iPhone (Phaser Scale FIT, ~960x540 logical). "Turn your iPad sideways" overlay in portrait. Tap-to-start screen (needed for iOS audio).
+- One grey-box test room: floor, 2–3 platforms at different heights, one gap with a pit (falling = lose 1 health, respawn at last safe ground), a bed (save point / respawn), 2 Varr ants.
+- Hero (simple shapes, a straw-hat triangle on top): run, variable-height jump (release early = lower), coyote time + jump buffer (small, fixed), sword slash forward and up (short hitbox, short cooldown), get hit (knockback + invincibility per tuning), health shown as 5 (tuning) small shapes top-left, silk bar right side ("Aoe meter" label) fills per hit, heal by holding Heal when bar is full (takes healTime, restores healAmount, cancelled by a hit if healInterruptible; hero can't move while healing).
+- Varr ant: patrols; when hero is near it shows a tell (crouch + flash) for antTellTime, then lunges; HP antHP; flashes and is knocked back when hit; respawns after 5 s so testing never runs out.
+- Juice per tuning: hit-pause (freeze ms), screen shake, white flash on hit, small particles, simple WebAudio synth blips for slash/hit/hurt/heal/jump (mute toggle).
+- Death (health 0): fade, respawn at bed with full health (no currency yet).
+- Controls, all at once: keyboard (arrows/WASD, Z/J jump, X/K attack, C/L heal), gamepad (Phaser gamepad: A jump, X attack, Y or LB heal, stick/dpad move), on-screen touch buttons (left/right bottom-left; Jump, Attack, Heal bottom-right; big, semi-transparent; multi-touch; hidden when a gamepad or key is used, shown again on touch).
+- Reads tuning from localStorage `gs-tuning-live` (written by the Studio before opening). Falls back to defaults. Small "Back to Studio" button top-right and "Done playing" which returns to the Studio's after-play screen.
+- Never crashes silently: catch errors, show "Something broke in the game: <message>. Go back to the Studio and tell Dad."
+
+### Tuning values (defaults, safe min–max, step) and plain-words meaning shown under each slider
+runSpeed 220 (120–340), jumpHeight 3.5 tiles (2–6, 0.5), fallSpeed/gravity "floatiness" 1.0 (0.6–1.6), airControl 80% (0–100), attackCooldown 0.3 s (0.15–0.6), hitPause 60 ms (0–150), screenShake 3 (0–10), enemyKnockback 3 (0–8), heroKnockback 4 (0–8), invincibility 1.0 s (0.3–2), startHealth 5 (3–7, from his M0 answer), hitsToFill 10 (5–20), healTime 1.0 s (0–2.5, 0.25), healAmount 3 (1–3), healInterruptible yes, antSpeed 70 (30–160), antHP 3 (1–6), antTell 0.6 s (0.2–1.5).
+Meaning examples: "10 hits ≈ about 3 ants to fill the Aoe meter", "Jump 3.5 tiles ≈ a bit taller than a door". Group sliders: Moving, Jumping, Fighting, Getting hurt, Healing, Varr ant.
+
+### Studio screens
+- **Tuning**: grouped sliders, live meaning text, buttons: Save as A, Save as B, Load A/B, Reset to default, Reset to last applied. Unsaved changes are kept on the device.
+- **Apply my changes** (on Tuning and Play): asks "I think this will make the game feel ___" (required), writes `tuning:current`, writes `gs-tuning-live`, opens Play.
+- **Play**: the game full-width in an iframe (same origin) with a "Full screen" option that opens `/game/` directly. Shows the current hypothesis above the game.
+- **After play** (from "Done playing" or a button on Play): "Was I right?" yes/partly/no + why, fun 1–5 (big tappable), "What was hardest?", "What would you change?" → `playtest:<uid>`. Then shows a short history list of past playtests with their hypothesis.
+- Home: mission card for M1 points to the next unanswered M1 question, or to "Play and tune" when all locked.
+- Dad sees the same; notes work on playtests too (targetId = `playtest:<uid>`).
+
+## Phase 3+ (not now)
 Later: level editor (M2, 6 tiles + rule checker), boss cards (M3), economy calculator (M4).
 
 ## Original doc (v5) — for content/gdd-v5.json

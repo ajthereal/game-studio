@@ -113,7 +113,30 @@
     return d;
   }
 
+  // Accepts a full link or just the part after #. Returns {k,u} or null.
+  function parseLink(text) {
+    text = String(text || '').trim();
+    var i = text.indexOf('#');
+    var p = new URLSearchParams(i >= 0 ? text.slice(i + 1) : text.replace(/^#/, ''));
+    var k = p.get('k'), u = p.get('u');
+    if (!k || !u || u.indexOf('https://script.google.com/') !== 0) return null;
+    return { k: k, u: u };
+  }
+
   var api = GS.api = {
+    // Saves a pasted link. Returns true on success, false if it is not a Studio link.
+    connectWith: function (text) {
+      var c = parseLink(text);
+      if (!c) return false;
+      if (!lsSet('gs-conn', JSON.stringify(c))) throw new Error('This iPad would not save the link (private browsing or full storage).');
+      conn = c;
+      return true;
+    },
+    // Rebuilds the full link from the stored connection, or '' if none.
+    getLink: function () {
+      if (!conn || !conn.k || !conn.u) return '';
+      return location.origin + location.pathname + '#k=' + encodeURIComponent(conn.k) + '&u=' + encodeURIComponent(conn.u);
+    },
     mock: MOCK,
     data: emptyData(),
     loadError: '',
@@ -124,10 +147,9 @@
 
     init: function () {
       if (MOCK) return 'ok';
-      var p = new URLSearchParams(location.hash.replace(/^#/, ''));
-      var k = p.get('k'), u = p.get('u');
-      if (k && u) {
-        lsSet('gs-conn', JSON.stringify({ k: k, u: u }));
+      var c = parseLink(location.hash);
+      if (c) {
+        lsSet('gs-conn', JSON.stringify(c));
         history.replaceState(null, '', location.pathname + location.search + '#/');
       }
       try { conn = JSON.parse(lsGet('gs-conn')); } catch (e) { conn = null; }

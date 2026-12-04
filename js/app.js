@@ -24,12 +24,27 @@
 
   function noConnScreen() {
     root.textContent = '';
+    var input = el('input', { class: 'field', id: 'link-in', type: 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+    var msg = el('p', { class: 'inline-msg err', role: 'alert' });
+    function go(e) {
+      if (e) e.preventDefault();
+      var ok;
+      try { ok = api.connectWith(input.value); } catch (err) { msg.textContent = err.message; return; }
+      if (!ok) { msg.textContent = "That doesn't look like the Studio link. Copy the whole link from Dad's message and try again."; return; }
+      input.value = '';
+      history.replaceState(null, '', location.pathname + location.search + '#/');
+      boot();
+    }
     root.appendChild(el('main', { class: 'center-screen', id: 'main' },
       el('div', { class: 'card who' },
         GS.icon('lock', 36),
-        el('h1', { text: 'This Studio needs its secret link' }),
-        el('p', { text: 'Ask Dad to send it.' }),
-        el('p', { class: 'muted', text: 'Open that link on this iPad once and the Studio remembers it.' }))));
+        el('h1', { text: 'This Studio needs its secret link.' }),
+        el('p', { class: 'muted', text: 'Copy the link Dad sent you, paste it below and tap Connect. You only do this once on this iPad.' }),
+        el('form', { onsubmit: go },
+          el('label', { class: 'label', for: 'link-in', text: 'Paste your secret link' }),
+          input,
+          msg,
+          el('button', { class: 'btn seal-btn big', type: 'submit', text: 'Connect' })))));
   }
 
   function shell() {
@@ -81,6 +96,16 @@
     c.appendChild(el('div', { class: 'who-btns' },
       el('button', { class: 'btn big' + (GS.who === 'jayden' ? ' seal-btn' : ''), type: 'button', text: 'Jayden', onclick: choose('jayden') }),
       el('button', { class: 'btn big' + (GS.who === 'dad' ? ' seal-btn' : ''), type: 'button', text: 'Dad', onclick: choose('dad') })));
+    if (!api.mock) {
+      var copyMsg = el('p', { class: 'inline-msg', role: 'status' });
+      c.appendChild(el('button', { class: 'btn', type: 'button', text: 'Copy Studio link', onclick: function () {
+        var link = api.getLink();
+        var fail = function () { copyMsg.className = 'inline-msg err'; copyMsg.textContent = "Couldn't copy. This iPad blocked the clipboard."; };
+        if (!link || !navigator.clipboard || !navigator.clipboard.writeText) { fail(); return; }
+        navigator.clipboard.writeText(link).then(function () { copyMsg.className = 'inline-msg'; copyMsg.textContent = 'Copied'; }, fail);
+      } }));
+      c.appendChild(copyMsg);
+    }
     c.appendChild(el('button', { class: 'btn', type: 'button', text: 'Refresh from the sheet', onclick: function () { dlg.close(); api.flush().then(function () { return api.load(); }).then(route); } }));
     if (api.mock) c.appendChild(el('button', { class: 'btn ghost', type: 'button', text: 'Reset test data', onclick: function () { api.resetMock(); location.reload(); } }));
     dlg = GS.dialog('Menu', c);

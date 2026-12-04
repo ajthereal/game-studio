@@ -21,7 +21,7 @@ Live: GitHub Pages from `main`, repo root. Used on iPad Safari (primary) and iPh
 
 Shared link: `https://ajthereal.github.io/game-studio/#k=<token>&u=<url-encoded Apps Script /exec URL>`
 On load: if hash has k and u, save to localStorage `gs-conn`, then strip the hash with history.replaceState.
-No connection stored → a calm screen: "This Studio needs its secret link. Ask Dad to send it."
+No connection stored → a calm screen: "This Studio needs its secret link." with a "Paste your secret link" field and a Connect button (accepts the full link or the part after #; k present and u starting `https://script.google.com/`, else a plain inline error). Needed for the iPad home-screen app, which has separate storage and opens without the hash. Menu > "Copy Studio link" rebuilds the link from the stored k and u.
 `?mock=1` → use a localStorage fake backend (same API shape) for testing. Mock mode shows a small "Test mode" tag.
 
 ## Who's here

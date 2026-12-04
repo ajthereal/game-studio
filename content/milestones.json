@@ -1,0 +1,10 @@
+[
+  {"id":"M0","name":"Identity","skill":"Identity","goal":"Decide who your game is about, what it is called, and what makes it yours.","weeks":"Weeks 1-2","tools":["Design questions","Game doc","Sketchbook","Dev requests"],"questionIds":["feel","title","hero-name","hero-who","hero-sketch","world","rename","health-start","currency","death","save-point","shot-loop","hub-place","boss-silk","ending","parked"]},
+  {"id":"M1","name":"Game Feel","skill":"Game Feel","goal":"Make jumping, hitting and healing feel just right, then prove it by playing.","weeks":"Weeks 3-4","tools":["Tuning","Play"],"questionIds":[]},
+  {"id":"M2","name":"Teaching the Player","skill":"Teaching the Player","goal":"Build a first level that teaches the rules without a single word of instructions.","weeks":"Weeks 5-6","tools":["Level editor"],"questionIds":[]},
+  {"id":"M3","name":"Enemies and Bosses","skill":"Enemies and Bosses","goal":"Design enemies and bosses with clear patterns the player can learn and beat.","weeks":"Weeks 7-8","tools":["Boss cards"],"questionIds":[]},
+  {"id":"M4","name":"Economy","skill":"Economy","goal":"Balance what the player earns and what things cost, so every shop visit is a real choice.","weeks":"Weeks 9-10","tools":["Economy calculator"],"questionIds":[]},
+  {"id":"M5","name":"Progression","skill":"Progression","goal":"Plan how the game grows harder and gives the player new powers at the right time.","weeks":"Weeks 11-12","tools":["Progress map"],"questionIds":[]},
+  {"id":"M6","name":"Playtesting","skill":"Playtesting","goal":"Watch other people play, take notes, and fix what confuses them.","weeks":"Weeks 13-14","tools":["Playtest log"],"questionIds":[]},
+  {"id":"M7","name":"Launch","skill":"Launch","goal":"Finish version 1, put it online, and tell people it exists.","weeks":"Weeks 15-16","tools":["Launch checklist"],"questionIds":[]}
+]

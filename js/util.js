@@ -1,0 +1,141 @@
+// Small helpers. All text goes in through textContent / text nodes, never innerHTML.
+window.GS = window.GS || {};
+(function (GS) {
+  function append(parent, kid) {
+    if (kid == null || kid === false) return;
+    if (Array.isArray(kid)) { kid.forEach(function (k) { append(parent, k); }); return; }
+    parent.appendChild(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+
+  GS.el = function el(tag, attrs) {
+    var n = document.createElement(tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        var v = attrs[k];
+        if (v == null || v === false) return;
+        if (k === 'class') n.className = v;
+        else if (k === 'text') n.textContent = v;
+        else if (k === 'value') n.value = v;
+        else if (k.slice(0, 2) === 'on' && typeof v === 'function') n.addEventListener(k.slice(2), v);
+        else n.setAttribute(k, v === true ? '' : v);
+      });
+    }
+    for (var i = 2; i < arguments.length; i++) append(n, arguments[i]);
+    return n;
+  };
+
+  GS.uid = function () { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); };
+
+  GS.fmtDate = function (ts) {
+    var d = new Date(ts);
+    if (isNaN(d)) return '';
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + ', ' +
+      d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+  };
+
+  var NS = 'http://www.w3.org/2000/svg';
+  var ICONS = {
+    questions: 'M9.2 9a3 3 0 1 1 4.3 2.7c-.9.5-1.5 1.2-1.5 2.3 M12 17.6v.01 M3.5 12a8.5 8.5 0 1 0 17 0 8.5 8.5 0 0 0-17 0',
+    doc: 'M6 3h9l4 4v14H6z M15 3v4h4 M9 12h7 M9 16h7',
+    sketch: 'M4 20l1-4.5L16 4.5l3.5 3.5L8.5 19z M13.5 7l3.5 3.5',
+    request: 'M4 5h16v11H10l-5 4v-4H4z M8 9h8 M8 12h5',
+    milestone: 'M6 21V4 M6 5h11l-2.2 4L17 13H6',
+    lock: 'M6 11h12v9H6z M9 11V8a3 3 0 0 1 6 0v3',
+    back: 'M15 5l-7 7 7 7',
+    check: 'M5 12.5l4.5 4.5L19 7',
+    plus: 'M12 5v14 M5 12h14',
+    x: 'M6 6l12 12 M18 6L6 18',
+    menu: 'M4 7h16 M4 12h16 M4 17h16',
+    image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M9 9.5v.01'
+  };
+  GS.icon = function icon(name, size) {
+    var s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('width', size || 24);
+    s.setAttribute('height', size || 24);
+    s.setAttribute('fill', 'none');
+    s.setAttribute('stroke', 'currentColor');
+    s.setAttribute('stroke-width', '2');
+    s.setAttribute('stroke-linecap', 'round');
+    s.setAttribute('stroke-linejoin', 'round');
+    s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('focusable', 'false');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', ICONS[name] || '');
+    s.appendChild(p);
+    return s;
+  };
+
+  // The hanko seal: vermilion square with a check cut into it.
+  GS.seal = function seal(cls) {
+    var wrap = GS.el('span', { class: 'seal ' + (cls || ''), 'aria-hidden': 'true' });
+    var s = document.createElementNS(NS, 'svg');
+    s.setAttribute('viewBox', '0 0 24 24');
+    var p = document.createElementNS(NS, 'path');
+    p.setAttribute('d', 'M6 12.8l4 4.2 8-9.6');
+    p.setAttribute('fill', 'none');
+    p.setAttribute('stroke', 'currentColor');
+    p.setAttribute('stroke-width', '3.2');
+    p.setAttribute('stroke-linecap', 'square');
+    s.appendChild(p);
+    wrap.appendChild(s);
+    return wrap;
+  };
+
+  // Native <dialog> helpers.
+  GS.confirm = function (o) {
+    return new Promise(function (resolve) {
+      if (!window.HTMLDialogElement || !HTMLDialogElement.prototype.showModal) {
+        resolve(window.confirm(o.title + '\n' + (o.body || ''))); return;
+      }
+      var dlg = GS.el('dialog', { class: 'dlg', 'aria-label': o.title });
+      var result = false;
+      dlg.appendChild(GS.el('h2', { text: o.title }));
+      if (o.body) dlg.appendChild(GS.el('p', { text: o.body }));
+      dlg.appendChild(GS.el('div', { class: 'row end' },
+        GS.el('button', { class: 'btn ghost', type: 'button', text: o.cancel || 'Not yet', onclick: function () { dlg.close(); } }),
+        GS.el('button', { class: 'btn seal-btn', type: 'button', text: o.ok || 'OK', onclick: function () { result = true; dlg.close(); } })));
+      dlg.addEventListener('close', function () { dlg.remove(); resolve(result); });
+      document.body.appendChild(dlg);
+      dlg.showModal();
+    });
+  };
+
+  GS.dialog = function (title, content) {
+    var dlg = GS.el('dialog', { class: 'dlg wide', 'aria-label': title });
+    dlg.appendChild(GS.el('button', { class: 'btn ghost close', type: 'button', 'aria-label': 'Close', onclick: function () { dlg.close(); } }, GS.icon('x')));
+    dlg.appendChild(content);
+    dlg.addEventListener('close', function () { dlg.remove(); });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
+    document.body.appendChild(dlg);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute('open', '');
+    return dlg;
+  };
+
+  // Resize a picked image to max 1600px on the long side, as JPEG.
+  GS.resizeImage = function (file, max) {
+    max = max || 1600;
+    return new Promise(function (resolve, reject) {
+      var url = URL.createObjectURL(file);
+      var img = new Image();
+      img.onload = function () {
+        var w = img.naturalWidth, h = img.naturalHeight;
+        var k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas');
+        c.width = Math.max(1, Math.round(w * k));
+        c.height = Math.max(1, Math.round(h * k));
+        var g = c.getContext('2d');
+        g.fillStyle = '#fff';
+        g.fillRect(0, 0, c.width, c.height);
+        g.drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(url);
+        resolve(c.toDataURL('image/jpeg', 0.85));
+      };
+      img.onerror = function () {
+        URL.revokeObjectURL(url);
+        reject(new Error("That picture can't be opened. Try a photo or a screenshot instead."));
+      };
+      img.src = url;
+    });
+  };
+})(window.GS);

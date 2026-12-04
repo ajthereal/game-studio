@@ -1,0 +1,107 @@
+# Game Studio — Spec
+
+Jayden's game-design workspace, plus (from Phase 2) the game itself.
+Jayden is the **Game Designer** (learning design: logic, structure, rules — not code).
+AJ (Dad) is **Producer**. Claude is **PM and dev** (plans; code is written by Sonnet agents and checked by Claude).
+
+Live: GitHub Pages from `main`, repo root. Used on iPad Safari (primary) and iPhone.
+
+## Hard rules
+
+- Plain HTML/CSS/JS. No build step, no framework, no npm runtime deps. Phaser 3 from cdnjs is allowed in Phase 2 for the game only.
+- All UI text in English. Short, friendly, written for a kid who is smart. No "please", no "successfully", no exclamation spam.
+- **No AI features in the Studio.** No generate/suggest buttons. The thinking must be Jayden's.
+- Nothing secret in the repo (it is public). The Apps Script URL and token arrive in the shared link hash and are stored on the device.
+- Every save shows a visible state: "Saving…", "Saved", or a plain error that says why ("Can't reach the Studio sheet. Check Wi-Fi. Your answer is kept on this iPad and will retry."). Never fail silently. Unsent writes queue in localStorage and retry on next load / every 30 s.
+- Data is append-only. Never overwrite or delete rows. Reads take the latest row per id.
+- Touch-first: tap targets ≥ 44 px, works in portrait and landscape on iPad, safe-area insets, no hover-only UI.
+- Must not look AI-generated or templated (see Look).
+
+## Connection
+
+Shared link: `https://ajthereal.github.io/game-studio/#k=<token>&u=<url-encoded Apps Script /exec URL>`
+On load: if hash has k and u, save to localStorage `gs-conn`, then strip the hash with history.replaceState.
+No connection stored → a calm screen: "This Studio needs its secret link. Ask Dad to send it."
+`?mock=1` → use a localStorage fake backend (same API shape) for testing. Mock mode shows a small "Test mode" tag.
+
+## Who's here
+
+First open on a device asks "Who's using this iPad?" → Jayden / Dad. Stored in localStorage `gs-who`. Changeable from a small menu.
+Dad sees the same Studio plus: "Add a note" under answers, "Reply" on dev requests (status change), "Mark milestone done".
+
+## Backend (apps-script/Code.gs)
+
+Standalone Apps Script, web app, execute as owner, access Anyone. Constants at top: `TOKEN`, `SHEET_ID`, `FOLDER_ID` (placeholders in repo: `PASTE_TOKEN`, `PASTE_SHEET_ID`, `PASTE_FOLDER_ID`).
+Tabs are created on demand with a header row.
+
+- `GET ?k=TOKEN&action=all` → `{ok:true, data:{answers:[...], notes:[...], requests:[...], sketches:[...], milestones:[...]}}` each an array of row objects.
+- `POST` body (sent as `text/plain` to avoid CORS preflight) JSON:
+  - `{k, action:"append", tab, row}` → appends; server sets `ts` (ISO). Returns `{ok:true, row}`.
+  - `{k, action:"upload", name, dataUrl}` → saves image into FOLDER_ID, sets sharing Anyone-with-link view, returns `{ok:true, fileId}`.
+- Bad token → `{ok:false, error:"bad-token"}`. Any exception → `{ok:false, error:message}`. Use LockService for appends.
+- Image display URL: `https://drive.google.com/thumbnail?id=<fileId>&sz=w1200`.
+
+Tabs and columns:
+- answers: `id, ts, who, questionId, value, status` (value = JSON string; status `draft` | `locked`). Latest row per questionId wins.
+- notes: `id, ts, who, targetId, text` (who = `dad` | `claude`).
+- requests: `id, ts, who, title, what, when, why, milestone, status, reply` (status `new` | `needs-info` | `planned` | `built` | `not-now`). Latest row per id wins.
+- sketches: `id, ts, who, title, caption, fileId, milestone`.
+- milestones: `id, ts, who, status` (`done`). Latest per id.
+
+Claude reads/writes the same sheet through the Google Sheets connector (e.g. adds notes with who=claude, updates request status).
+
+## Content (repo, JSON)
+
+- `content/milestones.json` — M0–M7: id, name, skill (Identity, Game Feel, Teaching the Player, Enemies and Bosses, Economy, Progression, Playtesting, Launch), goal (1 line), weeks, tools unlocked, questionIds.
+- `content/questions.json` — question bank. Each: `id, milestone, title, why` (why it matters, 1–2 sentences), `example` (from a real game, 1 sentence), `type`, plus type fields, `docSection` (where the locked answer goes in the Game Doc).
+  Types: `text` (prompt, optional `frame` sentence starter like "___ is a ___ who wants ___ but ___"), `words` (n short fields), `choice` (options each with label + consequence; always followed by a required "Why did you pick this?" field; optional "My own idea" option), `rename` (rows: old name from the Meta AI doc → new name field + "Is this ours, not from another game?" checkbox per row), `sketch` (upload a drawing + caption), `list` (add/remove items).
+- `content/gdd-v5.json` — the original Meta AI doc (below), shown read-only in Game Doc as "Starting draft (v5)".
+
+### M0 questions (Identity) — write these, in this order
+1. `feel` — words(3): Three words for how the game should feel. Example: Hollow Knight feels lonely, mysterious, tough.
+2. `title` — text: Working title of the game (can change later).
+3. `hero-name` — text: Hero's name.
+4. `hero-who` — text with frame: "___ is a ___ who wants ___, but ___."
+5. `hero-sketch` — sketch: Draw your hero. Keep the straw hat and katana if you like — make the face and body your own.
+6. `world` — text: Name of the hero's kingdom and the world.
+7. `rename` — rename rows: Silk powers, Weaver (Dad's title), Silk Fly, Masks (health), Mask Shards, Silk Meter, Silk Heal, Silk Shots, Bone Village, Pilgrims, Moss Forest, Skarr Clan. Why: these names come from Hollow Knight / Silksong; a published game needs its own.
+8. `health-start` — choice: Starting health 3 / 5 / 7 (consequences: harder & tense / balanced / forgiving).
+9. `currency` — choice + own idea: What does the player collect to pay in the shop? (e.g. coins dropped by enemies / pieces of broken cages / threads). Consequence each.
+10. `death` — choice + own: What happens when you die? (back to last save point, keep everything / back to save point, lose half your money / restart the area). Consequence each.
+11. `save-point` — text: What does a save point look like in your world, and why is it there?
+12. `shot-loop` — choice: Do Silk Shots fill the silk bar when they hit? Yes (warning: the player can shoot forever and never run out — the trade-off disappears) / No (shots spend silk, only sword hits earn it).
+13. `hub-place` — choice: When does the player reach the village hub? After Area 1 (can buy health before the hard forest boss) / After Area 2 (as now).
+14. `boss-silk` — text: Why can the Moss Beast Fly shoot silk? Write the story reason.
+15. `ending` — choice + own: How does version 1 end? (beat the Fly and see the Skarr leader in the distance — cliffhanger / reach the village and rest — calm ending / own idea).
+16. `parked` — list: Not in version 1 — park your extra ideas here (Area 4 etc.). Why: finished games happen when you say "later" to good ideas.
+
+M1–M7 have no questions yet (shown as locked milestones).
+
+## Screens (Phase 1)
+
+Single page, hash router. Persistent top bar: game title (from `title` answer, else "Untitled game") · "Game Designer: Jayden" · save-status dot.
+
+1. **Home** — This week's mission card (current milestone, next unanswered question, "Continue" button), progress to launch (M0–M7 segments), skill badges (earned when milestone marked done), tool tiles: Design questions, Game doc, Sketchbook, Dev requests, Milestones; locked tiles: Tuning (unlocks M1), Play (M1), Level editor (M2), Boss cards (M3), Economy calculator (M4) — shown dimmed with "Unlocks at M1" etc.
+2. **Design questions** — grouped by milestone; each shows status (Not started / Draft / Locked). Question page: title, "Why this matters", "Example", the input, auto-save on change (debounced) as draft, "Lock it in" button (confirms: "Locked answers go into the Game Doc. You can still change them later."). Locked answers can be reopened ("Change my answer" → new draft row; history kept). Below: notes from Dad / Claude. Dad can add a note. "Previous answers" toggle shows history.
+3. **Game doc** — built live from locked answers, grouped by docSection: Feel, Title, Hero, World, Names, Rules (health, currency, death, save points, silk), Structure (hub, ending), Story bits, Parked ideas. Unanswered sections show "Not decided yet". Below: collapsible "Starting draft (v5, written with Meta AI)" read-only.
+4. **Sketchbook** — grid of uploaded drawings (from iPad camera/photos/files via `<input type=file accept="image/*">`); resize client-side to max 1600 px JPEG before upload. Title, caption, milestone. Tap to view large.
+5. **Dev requests** — list with status chips; "New request" form: Title, What should happen?, When does it happen?, Why is it more fun?, milestone. Status "needs-info" shows the reply as a question and lets Jayden answer (new row same id). Dad can change status + reply.
+6. **Milestones** — M0–M7: name, design skill, goal, weeks, checklist (questions done/locked), tools unlocked. Dad: "Mark done".
+
+## Look
+
+A designer's sketchbook, not a SaaS dashboard. Warm paper background, dark ink text, one accent: vermilion like a hanko seal (fits the samurai hero). Ink-line borders, slightly heavier than hairlines; cards like pinned index cards. A characterful display font for headings (Google Fonts) + a very readable body font. Generous spacing, large type for iPad. Light mode primarily; respect dark mode with an "ink-night" palette. No gradients, no glassmorphism, no emoji. Icons: simple inline SVG strokes. Subtle motion only (save tick, card press).
+
+## Phase 2 (not now)
+Game (Phaser 3, `/game/`), Tuning tab with safe-range sliders + plain-words meaning + A/B presets + reset, Apply button (game reloads with tuning from sheet), hypothesis prompt before Apply ("I think this will make the game feel ___") and after play ("Was I right?"), playtest log (fun 1–5, hardest part, change).
+Later: level editor (M2, 6 tiles + rule checker), boss cards (M3), economy calculator (M4).
+
+## Original doc (v5) — for content/gdd-v5.json
+Story: Dad was King and Weaver with silk powers; you inherited them. The Skarr Clan attacks and kills your dad. Your own soldiers capture you and hand you to the Skarr. The Skarr put you in a cage that blocks silk. A Silk Fly lands on the cage, it breaks, you're free.
+Progression: Tutorial Skarr Fortress → Area 1 Skarr Camp → Area 2 Moss Forest → Area 3 Bone Village (hub).
+Tutorial: Skarr Ants (small, weak). Teaches movement, hitting, Silk Heal. Powers: Silk Hit + Silk Heal.
+Area 1: Skarr soldiers. Boss General Skarr — big sword, slow strong swings. Beat him to unlock Moss Forest.
+Area 2: Moss-Infected Pilgrims. Boss Moss Infected Beast Fly — Fly Charge, Silk Shots. After defeat you heal on its corpse and unlock Silk Shots.
+Area 3 Bone Village: peaceful pilgrim village, no enemies, buy and rest. Shop sells Mask Shards; 4 shards = +1 mask.
+Silk: meter on right, 10 hits = full. Heal costs full bar, heals 3 masks. Silk Shots: kunai-like, fast; 15 shots per full bar. Trade-off: 1 bar = 1 heal or 15 shots.
+Core loop: hit enemies for silk; spend on shots or save for heal; beat boss to unlock next area; rest in village, buy shards.

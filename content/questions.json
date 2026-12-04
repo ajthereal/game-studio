@@ -1,0 +1,52 @@
+[
+  {"id":"feel","milestone":"M0","title":"How should the game feel?","why":"Every later choice, like colours, music and how hard enemies hit, gets easier when you know the feeling you are aiming for.","example":"Hollow Knight feels lonely, mysterious and tough, so it is quiet, dark and hard to die in.","type":"words","n":3,"prompt":"Three words for how the game should feel.","placeholders":["First word","Second word","Third word"],"docSection":"Feel"},
+  {"id":"title","milestone":"M0","title":"What is the game called?","why":"A title is a promise. Players decide in two seconds if it sounds like something they want to play.","example":"Celeste. One word, and you already think of a mountain.","type":"text","short":true,"prompt":"Working title of the game. You can change it later.","placeholder":"Type the title","docSection":"Title"},
+  {"id":"hero-name","milestone":"M0","title":"What is your hero called?","why":"Players will say this name out loud to their friends. It has to be easy to say and easy to remember.","example":"Link, Mario, Madeline. Short names that you can shout across a room.","type":"text","short":true,"prompt":"Hero's name.","placeholder":"Type the name","docSection":"Hero"},
+  {"id":"hero-who","milestone":"M0","title":"Who is your hero?","why":"A good hero wants something and something is in the way. That gap is the whole story, and it tells you what the player is doing in every level.","example":"Mario is a plumber who wants to rescue the princess, but Bowser keeps moving her to another castle.","type":"text","frame":"___ is a ___ who wants ___, but ___.","prompt":"Fill in the blanks.","docSection":"Hero"},
+  {"id":"hero-sketch","milestone":"M0","title":"Draw your hero","why":"A drawing makes the hero real and gives the artist something to work from. Players remember a shape before they remember a name.","example":"You can pick out Hollow Knight from a tiny dot in the distance because of the round head and the horns.","type":"sketch","prompt":"Draw your hero. Keep the straw hat and katana if you like. Make the face and body your own.","docSection":"Hero"},
+  {"id":"world","milestone":"M0","title":"Where does the story happen?","why":"A world with a name feels like a real place. The name also decides how the colours, music and enemies should look.","example":"Hyrule is green and bright, and Lordran is grey and ruined. You can feel the difference from the name alone.","type":"text","prompt":"Name of the hero's kingdom and the world around it. Add a line about what it is like.","placeholder":"Kingdom name, world name, and what it is like","docSection":"World"},
+  {"id":"rename","milestone":"M0","title":"Give every name a new name","why":"These names come from Hollow Knight and Silksong. A game that you publish needs names of its own, or people will say it is a copy.","example":"Pokemon calls its health HP, but Zelda uses hearts. Both do the same job and each feels like its own game.","type":"rename","prompt":"Write a new name for each one. Tick the box when the name is yours and not from another game.","rows":[
+    {"old":"Silk powers"},
+    {"old":"Weaver","hint":"Dad's title"},
+    {"old":"Silk Fly"},
+    {"old":"Masks","hint":"health"},
+    {"old":"Mask Shards"},
+    {"old":"Silk Meter"},
+    {"old":"Silk Heal"},
+    {"old":"Silk Shots"},
+    {"old":"Bone Village"},
+    {"old":"Pilgrims"},
+    {"old":"Moss Forest"},
+    {"old":"Skarr Clan"}
+  ],"docSection":"Names"},
+  {"id":"health-start","milestone":"M0","title":"How much health does the hero start with?","why":"Starting health sets the mood of the whole game. It decides how scared the player is of a single mistake.","example":"Hollow Knight starts you with 5 masks. Celeste has no health at all, and you restart the moment you touch a spike.","type":"choice","prompt":"Starting health.","options":[
+    {"id":"3","label":"3 masks","consequence":"Harder and tense. Every hit matters, so players learn fast, but some will find it too hard."},
+    {"id":"5","label":"5 masks","consequence":"Balanced. You can make a couple of mistakes, but a boss still scares you."},
+    {"id":"7","label":"7 masks","consequence":"Forgiving. New players last long enough to learn, but bosses can feel easy unless they hit harder."}
+  ],"allowOwn":false,"docSection":"Rules"},
+  {"id":"currency","milestone":"M0","title":"What does the player collect to pay in the shop?","why":"The thing players collect is the thing they chase. It decides what fighting and exploring are for.","example":"Hollow Knight uses Geo, tiny shells that drop from enemies. Mario uses coins that sit in the air.","type":"choice","prompt":"What does the player collect to pay in the shop?","options":[
+    {"id":"coins","label":"Coins dropped by enemies","consequence":"Easy to understand and it makes fighting pay off. It is also the most common choice, so it needs a twist to feel like yours."},
+    {"id":"cages","label":"Pieces of broken cages","consequence":"Ties the money to your story about escaping the cage. You need cages in many places, so levels have to hold them."},
+    {"id":"threads","label":"Threads","consequence":"Fits the silk powers. Players might mix up threads and the silk meter, so they must look very different."}
+  ],"allowOwn":true,"docSection":"Rules"},
+  {"id":"death","milestone":"M0","title":"What happens when the hero dies?","why":"Dying is the price of a mistake. Too cheap and nothing matters, too expensive and people quit.","example":"Dark Souls makes you drop everything you collected. Mario just sends you back to the start of the level.","type":"choice","prompt":"What happens when you die?","options":[
+    {"id":"save-keep","label":"Back to the last save point, keep everything","consequence":"Safe and friendly. Players try bosses again and again without fear. The only price is time."},
+    {"id":"save-half","label":"Back to the save point, lose half your money","consequence":"Dying hurts, so players play more carefully and the shop matters more. It can feel unfair if the boss is far from a save point."},
+    {"id":"restart-area","label":"Restart the whole area","consequence":"Very harsh. Winning feels huge, but many players will quit before they get there."}
+  ],"allowOwn":true,"docSection":"Rules"},
+  {"id":"save-point","milestone":"M0","title":"What does a save point look like?","why":"A save point is the place where the player breathes out. If it fits the story, it feels like part of the world and not a menu.","example":"Hollow Knight has benches where you sit down and rest. They look like they belong in the cave.","type":"text","prompt":"What does a save point look like in your world, and why is it there?","placeholder":"Describe it, and say why it is there","docSection":"Rules"},
+  {"id":"shot-loop","milestone":"M0","title":"Do Silk Shots fill the silk bar when they hit?","why":"This one rule decides whether the player has a real choice. If shots refill the bar, the choice can disappear.","example":"In Mega Man, special weapons run out of energy and you must pick when to use them.","type":"choice","prompt":"Do Silk Shots fill the silk bar when they hit?","options":[
+    {"id":"yes","label":"Yes, shots that hit fill the bar","consequence":"Warning: the player can shoot forever and never run out. The trade-off between shooting and healing disappears."},
+    {"id":"no","label":"No, shots spend silk and only sword hits earn it","consequence":"The player must choose between shooting from far and saving silk to heal. Close fighting gets rewarded, so you have to teach it."}
+  ],"allowOwn":false,"docSection":"Rules"},
+  {"id":"hub-place","milestone":"M0","title":"When does the player reach the village?","why":"The village is where the player rests and buys things. When it shows up decides how hard the game is before the first rest.","example":"Zelda games usually give you a town early so you can shop before the first dungeon.","type":"choice","prompt":"When does the player reach the village hub?","options":[
+    {"id":"after-1","label":"After Area 1","consequence":"The player can buy health before the hard forest boss, so the game is kinder. The village comes early, so Area 2 has less to look forward to."},
+    {"id":"after-2","label":"After Area 2, as now","consequence":"The player must beat the hard forest boss with starting health. The village feels like a real reward, but some players will get stuck first."}
+  ],"allowOwn":false,"docSection":"Structure"},
+  {"id":"boss-silk","milestone":"M0","title":"Why can the Moss Beast Fly shoot silk?","why":"Players notice when a power comes from nowhere. A story reason makes the boss feel like it belongs to your world.","example":"In Hollow Knight, the Hornet fights with a needle and thread because that is who she is.","type":"text","prompt":"Write the story reason.","placeholder":"Why can the Fly shoot silk?","docSection":"Story bits"},
+  {"id":"ending","milestone":"M0","title":"How does version 1 end?","why":"Version 1 has to feel finished, even if you plan more later. The ending is the last thing the player remembers.","example":"Super Mario Bros ends when you reach the princess. Many games end on a cliffhanger to make you want a sequel.","type":"choice","prompt":"How does version 1 end?","options":[
+    {"id":"cliffhanger","label":"Beat the Fly and see the Skarr leader in the distance","consequence":"A cliffhanger. Players want more and you set up version 2, but some may feel the story is not finished."},
+    {"id":"calm","label":"Reach the village and rest","consequence":"A calm ending. It feels complete and peaceful, but it may feel quiet after a boss fight."}
+  ],"allowOwn":true,"docSection":"Structure"},
+  {"id":"parked","milestone":"M0","title":"Park your extra ideas","why":"Finished games happen when you say later to good ideas. Writing an idea down keeps it safe without putting it in version 1.","example":"Many games began with far more ideas than they shipped. The extra ones became the sequel.","type":"list","prompt":"Not in version 1. Park your extra ideas here, like Area 4.","addLabel":"Add idea","placeholder":"Type an idea","docSection":"Parked ideas"}
+]

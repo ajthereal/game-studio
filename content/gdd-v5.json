@@ -1,0 +1,54 @@
+{
+  "title": "Starting draft (v5, written with Meta AI)",
+  "note": "This is the first draft. Your locked answers in the Game Doc replace parts of it.",
+  "sections": [
+    {
+      "heading": "Story",
+      "paragraphs": [
+        "Dad was King and Weaver with silk powers, and you inherited them. The Skarr Clan attacks and kills your dad. Your own soldiers capture you and hand you to the Skarr. The Skarr put you in a cage that blocks silk. A Silk Fly lands on the cage, it breaks, and you are free."
+      ]
+    },
+    {
+      "heading": "Progression",
+      "paragraphs": [
+        "Tutorial Skarr Fortress, then Area 1 Skarr Camp, then Area 2 Moss Forest, then Area 3 Bone Village (hub)."
+      ]
+    },
+    {
+      "heading": "Tutorial",
+      "paragraphs": [
+        "Enemies: Skarr Ants (small, weak). Teaches movement, hitting and Silk Heal. Powers: Silk Hit and Silk Heal."
+      ]
+    },
+    {
+      "heading": "Area 1: Skarr Camp",
+      "paragraphs": [
+        "Enemies: Skarr soldiers. Boss: General Skarr, with a big sword and slow, strong swings. Beat him to unlock Moss Forest."
+      ]
+    },
+    {
+      "heading": "Area 2: Moss Forest",
+      "paragraphs": [
+        "Enemies: Moss-Infected Pilgrims. Boss: Moss Infected Beast Fly, with Fly Charge and Silk Shots. After it is defeated you heal on its corpse and unlock Silk Shots."
+      ]
+    },
+    {
+      "heading": "Area 3: Bone Village",
+      "paragraphs": [
+        "A peaceful pilgrim village with no enemies. You buy and rest here. The shop sells Mask Shards, and 4 shards give +1 mask."
+      ]
+    },
+    {
+      "heading": "Silk",
+      "paragraphs": [
+        "The silk meter is on the right. 10 hits fill it. Heal costs a full bar and heals 3 masks. Silk Shots are fast and kunai-like, 15 shots per full bar. Trade-off: 1 bar is 1 heal or 15 shots."
+      ]
+    },
+    {
+      "heading": "Core loop",
+      "paragraphs": [
+        "Hit enemies to gain silk. Spend it on shots or save it for a heal. Beat the boss to unlock the next area. Rest in the village and buy shards."
+      ]
+    }
+  ]
+}

@@ -75,7 +75,10 @@ Claude reads/writes the same sheet through the Google Sheets connector (e.g. add
 15. `ending` — choice + own: How does version 1 end? (beat the Fly and see the Skarr leader in the distance — cliffhanger / reach the village and rest — calm ending / own idea).
 16. `parked` — list: Not in version 1 — park your extra ideas here (Area 4 etc.). Why: finished games happen when you say "later" to good ideas.
 
-M1–M7 have no questions yet (shown as locked milestones).
+### M1 questions (Game Feel), in order
+`jump`, `air-control`, `hit-feel` (frame), `got-hit`, `ant-warning` (frame), `heal-time`, `controls`, `first-30` (frame), `test-room` (sketch, `sketchTitle`). All docSection "Game feel". Wording is neutral about names ("the hero", "a Varr ant", "the silk bar").
+
+M2–M7 have no questions yet (shown as locked milestones).
 
 ## Screens (Phase 1)
 
@@ -83,7 +86,7 @@ Single page, hash router. Persistent top bar: game title (from `title` answer, e
 
 1. **Home** — This week's mission card (current milestone, next unanswered question, "Continue" button), progress to launch (M0–M7 segments), skill badges (earned when milestone marked done), tool tiles: Design questions, Game doc, Sketchbook, Dev requests, Milestones; locked tiles: Tuning (unlocks M1), Play (M1), Level editor (M2), Boss cards (M3), Economy calculator (M4) — shown dimmed with "Unlocks at M1" etc.
 2. **Design questions** — grouped by milestone; each shows status (Not started / Draft / Locked). Question page: title, "Why this matters", "Example", the input, auto-save on change (debounced) as draft, "Lock it in" button (confirms: "Locked answers go into the Game Doc. You can still change them later."). Locked answers can be reopened ("Change my answer" → new draft row; history kept). Below: notes from Dad / Claude. Dad can add a note. "Previous answers" toggle shows history.
-3. **Game doc** — built live from locked answers, grouped by docSection: Feel, Title, Hero, World, Names, Rules (health, currency, death, save points, silk), Structure (hub, ending), Story bits, Parked ideas. Unanswered sections show "Not decided yet". Below: collapsible "Starting draft (v5, written with Meta AI)" read-only.
+3. **Game doc** — built live from locked answers, grouped by docSection: Feel, Title, Hero, World, Names, Rules (health, currency, death, save points, silk), Structure (hub, ending), Game feel (M1: jump, hits, healing, controls, test room), Story bits, Parked ideas. Unanswered sections show "Not decided yet". Below: collapsible "Starting draft (v5, written with Meta AI)" read-only.
 4. **Sketchbook** — grid of uploaded drawings (from iPad camera/photos/files via `<input type=file accept="image/*">`); resize client-side to max 1600 px JPEG before upload. Title, caption, milestone. Tap to view large.
 5. **Dev requests** — list with status chips; "New request" form: Title, What should happen?, When does it happen?, Why is it more fun?, milestone. Status "needs-info" shows the reply as a question and lets Jayden answer (new row same id). Dad can change status + reply.
 6. **Milestones** — M0–M7: name, design skill, goal, weeks, checklist (questions done/locked), tools unlocked. Dad: "Mark done".

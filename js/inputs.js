@@ -142,7 +142,7 @@
           var s = v.sketchId ? GS.data.sketch(v.sketchId) : null;
           if (s) {
             var src = GS.api.imgUrl(s);
-            prev.appendChild(el('img', { src: src, alt: 'Your drawing: ' + (s.title || 'hero') }));
+            prev.appendChild(el('img', { src: src, alt: 'Your drawing: ' + (s.title || 'sketch') }));
             if (!s.fileId) prev.appendChild(el('span', { class: 'chip waiting', text: 'Waiting to upload' }));
           } else if (v.sketchId) {
             prev.appendChild(el('p', { class: 'muted', text: 'Your drawing is saved, but this iPad cannot show it yet.' }));
@@ -156,7 +156,7 @@
             try {
               var url = await GS.resizeImage(f, 1600);
               var id = GS.uid();
-              GS.api.addSketch({ id: id, who: GS.who || 'jayden', title: 'Hero sketch', caption: v.caption || '', fileId: '', milestone: q.milestone }, url);
+              GS.api.addSketch({ id: id, who: GS.who || 'jayden', title: q.sketchTitle || 'Hero sketch', caption: v.caption || '', fileId: '', milestone: q.milestone }, url);
               v.sketchId = id; msg.textContent = '';
               showPrev(); drawBook(); changed(true);
             } catch (err) { msg.textContent = err.message; }

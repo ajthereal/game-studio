@@ -4,9 +4,10 @@
     milestones: [], questions: [], qById: {}, gdd: null,
 
     loadContent: async function () {
-      async function j(p) { var r = await fetch(p); if (!r.ok) throw new Error(p); return r.json(); }
+      async function j(p) { var r = await fetch(p + '?v=' + (window.GS_BUILD || ''), { cache: 'no-store' }); if (!r.ok) throw new Error(p); return r.json(); }
       var res = await Promise.all([j('content/milestones.json'), j('content/questions.json'), j('content/gdd-v5.json')]);
-      D.milestones = res[0]; D.questions = res[1]; D.gdd = res[2];
+      D.milestones = res[0]; // Ids with ':' are tool data (tuning, playtests), never questions.
+      D.questions = res[1].filter(function (q) { return String(q.id).indexOf(':') < 0; }); D.gdd = res[2];
       D.qById = {};
       D.questions.forEach(function (q) { D.qById[q.id] = q; });
     },
@@ -44,6 +45,55 @@
       var s = new Set();
       Object.keys(latest).forEach(function (id) { if (latest[id] === 'done') s.add(id); });
       return s;
+    },
+
+    isMeta: function (qid) { return String(qid).indexOf(':') >= 0; },
+
+    // First milestone that is not done. null when all are done.
+    currentMilestone: function () {
+      var done = D.doneSet();
+      return D.milestones.filter(function (m) { return !done.has(m.id); })[0] || null;
+    },
+    // Tools unlock when their milestone becomes current (the one before is done).
+    unlocked: function (msId) {
+      var cur = D.currentMilestone();
+      if (!cur) return true;
+      var idx = function (id) { return D.milestones.map(function (m) { return m.id; }).indexOf(id); };
+      return idx(msId) <= idx(cur.id);
+    },
+
+    startHealthAnswer: function () {
+      var r = D.lockedRow('health-start') || D.latest('health-start');
+      var n = r ? parseInt(D.parse(r.value).choice, 10) : NaN;
+      return n >= 3 && n <= 7 ? n : 0;
+    },
+    defaultTuning: function () { return GS_TUNING.defaults(D.startHealthAnswer()); },
+    // {values, hypothesis, ts} of the last applied tuning, or null
+    tuningCurrent: function () {
+      var r = D.latest('tuning:current');
+      if (!r) return null;
+      var v = D.parse(r.value);
+      return { values: GS_TUNING.clean(v.values, D.startHealthAnswer()), hypothesis: v.hypothesis || '', ts: r.ts };
+    },
+    preset: function (slot) {
+      var r = D.latest('tuning:' + slot);
+      if (!r) return null;
+      var v = D.parse(r.value);
+      return { values: GS_TUNING.clean(v.values, D.startHealthAnswer()), label: v.label || '', ts: r.ts };
+    },
+    playtests: function () {
+      var seen = {}, out = [];
+      D.rows('answers').forEach(function (r) {
+        if (String(r.questionId).indexOf('playtest:') !== 0) return;
+        seen[r.questionId] = r;
+      });
+      Object.keys(seen).forEach(function (k) { out.push(Object.assign({}, seen[k], { data: D.parse(seen[k].value) })); });
+      return out.sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+    },
+    hypothesisAt: function (ts) {
+      var best = null;
+      D.rows('answers').forEach(function (r) { if (r.questionId === 'tuning:current' && r.ts === ts) best = r; });
+      return best ? D.parse(best.value).hypothesis || '' : '';
     },
 
     notesFor: function (id) { return D.rows('notes').filter(function (r) { return r.targetId === id; }); },

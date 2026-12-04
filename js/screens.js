@@ -61,6 +61,7 @@
         card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/q/' + next, text: 'Continue' }));
       } else if (cur.questionIds.length) {
         card.appendChild(el('p', { class: 'note', text: 'Every question here is locked. Dad marks the milestone done when it is ready.' }));
+        if (cur.id === 'M1') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/tuning', text: 'Play and tune' }));
         card.appendChild(el('a', { class: 'btn big', href: '#/milestones', text: 'See milestones' }));
       } else {
         card.appendChild(el('p', { class: 'note', text: 'The questions for this milestone are not written yet.' }));
@@ -91,14 +92,18 @@
     function tile(href, icon, name, line, cls) {
       return el('a', { class: 'tile ' + (cls || ''), href: href }, GS.icon(icon, 32), el('strong', { text: name }), el('span', { class: 'tile-line', text: line }));
     }
+    function lockedTile(name, ms) {
+      var open = D.unlocked(ms);
+      return el('div', { class: 'tile locked-tile', 'aria-disabled': 'true' }, GS.icon('lock', 28), el('strong', { text: name }), el('span', { class: 'tile-line', text: open ? 'Opens soon' : 'Unlocks at ' + ms }));
+    }
     tiles.appendChild(tile('#/questions', 'questions', 'Design questions', lockedTotal + ' of ' + D.questions.length + ' locked', 'wide'));
     tiles.appendChild(tile('#/doc', 'doc', 'Game doc', 'Built from your locked answers'));
     tiles.appendChild(tile('#/sketchbook', 'sketch', 'Sketchbook', sk ? sk + (sk === 1 ? ' drawing' : ' drawings') : 'Nothing drawn yet'));
     tiles.appendChild(tile('#/requests', 'request', 'Dev requests', open ? open + ' open' : 'No open requests'));
     tiles.appendChild(tile('#/milestones', 'milestone', 'Milestones', done.size + ' of ' + D.milestones.length + ' done'));
-    [['Tuning', 'M1'], ['Play', 'M1'], ['Level editor', 'M2'], ['Boss cards', 'M3'], ['Economy calculator', 'M4']].forEach(function (t) {
-      tiles.appendChild(el('div', { class: 'tile locked-tile', 'aria-disabled': 'true' }, GS.icon('lock', 28), el('strong', { text: t[0] }), el('span', { class: 'tile-line', text: 'Unlocks at ' + t[1] })));
-    });
+    tiles.appendChild(D.unlocked('M1') ? tile('#/tuning', 'tune', 'Tuning', 'Move the numbers, feel the change') : lockedTile('Tuning', 'M1'));
+    tiles.appendChild(D.unlocked('M1') ? tile('#/play', 'play', 'Play', 'Test your guess in the test room') : lockedTile('Play', 'M1'));
+    [['Level editor', 'M2'], ['Boss cards', 'M3'], ['Economy calculator', 'M4']].forEach(function (t) { tiles.appendChild(lockedTile(t[0], t[1])); });
     root.appendChild(tiles);
 
     // Badges

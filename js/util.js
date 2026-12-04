@@ -46,6 +46,8 @@ window.GS = window.GS || {};
     plus: 'M12 5v14 M5 12h14',
     x: 'M6 6l12 12 M18 6L6 18',
     menu: 'M4 7h16 M4 12h16 M4 17h16',
+    tune: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M13 4v6 M7 14v6',
+    play: 'M7 4.5l13 7.5-13 7.5z',
     image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M9 9.5v.01'
   };
   GS.icon = function icon(name, size) {

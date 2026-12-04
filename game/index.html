@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Test room</title>
+<script>
+// Bump BUILD on every release (keep it the same as in ../index.html).
+window.GS_BUILD = "2";
+document.write('<link rel="stylesheet" href="game.css?v=' + GS_BUILD + '">');
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="top-btns">
+  <button type="button" id="btn-back">Back to Studio</button>
+  <button type="button" id="btn-done">Done playing</button>
+  <button type="button" id="btn-sound" aria-pressed="false">Sound on</button>
+</div>
+
+<div id="touch" hidden>
+  <div id="dpad" aria-label="Move">
+    <button type="button" class="tb" id="t-left" data-k="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="tb" id="t-right" data-k="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button type="button" class="tb round" id="t-jump" data-k="jump">Jump</button>
+  <button type="button" class="tb round" id="t-attack" data-k="attack">Attack</button>
+  <button type="button" class="tb round small" id="t-heal" data-k="heal">Heal</button>
+  <button type="button" class="tb round small" id="t-up" data-k="up">Aim up</button>
+</div>
+
+<div class="overlay" id="start" hidden>
+  <div class="panel">
+    <h1>Test room</h1>
+    <p id="start-hyp"></p>
+    <button type="button" id="start-btn">Tap to start</button>
+  </div>
+</div>
+<div class="overlay" id="turn">
+  <div class="panel">
+    <svg viewBox="0 0 48 48" class="rot"><rect x="14" y="4" width="20" height="40" rx="3"/><path d="M40 14c4 3 4 17 0 20 M42 30l-2 4-4-2"/></svg>
+    <h1>Turn your iPad sideways</h1>
+    <p>The game plays in landscape.</p>
+  </div>
+</div>
+<div class="overlay" id="err" hidden>
+  <div class="panel">
+    <h1>The game stopped</h1>
+    <p id="err-msg"></p>
+  </div>
+</div>
+
+<script>
+document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"><\/script>');
+</script>
+<script>
+(function () {
+  var files = ['../js/tuning-defs.js', 'audio.js', 'controls.js', 'game.js'];
+  files.forEach(function (f) { document.write('<script src="' + f + '?v=' + GS_BUILD + '"><\/script>'); });
+})();
+</script>
+</body>
+</html>

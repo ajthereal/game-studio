@@ -50,7 +50,7 @@
       var base = I.blank(q);
       Object.keys(base).forEach(function (k) { if (v[k] === undefined) v[k] = base[k]; }); // fill in place so edits reach the caller
       var dis = !!o.disabled;
-      function changed() { o.onChange(v); }
+      function changed(now) { o.onChange(v, !!now); }
       var wrap = el('div', { class: 'input input-' + q.type });
 
       if (q.type === 'words') {
@@ -158,7 +158,7 @@
               var id = GS.uid();
               GS.api.addSketch({ id: id, who: GS.who || 'jayden', title: 'Hero sketch', caption: v.caption || '', fileId: '', milestone: q.milestone }, url);
               v.sketchId = id; msg.textContent = '';
-              showPrev(); changed();
+              showPrev(); drawBook(); changed(true);
             } catch (err) { msg.textContent = err.message; }
             e.target.value = '';
           } });
@@ -166,6 +166,25 @@
         wrap.appendChild(msg);
         showPrev();
         wrap.appendChild(prev);
+        var book = el('div', { class: 'book-pick' });
+        function drawBook() {
+          book.textContent = '';
+          var all = GS.data.sketches();
+          if (dis || !all.length) return;
+          book.appendChild(el('p', { class: 'label', text: 'Or pick from my Sketchbook' }));
+          var row = el('ul', { class: 'book-thumbs' });
+          all.forEach(function (s) {
+            var src = GS.api.imgUrl(s);
+            var on = v.sketchId === s.id;
+            row.appendChild(el('li', null, el('button', { class: 'book-thumb' + (on ? ' on' : ''), type: 'button', 'aria-pressed': on ? 'true' : 'false', 'aria-label': 'Use ' + (s.title || 'drawing'),
+              onclick: function () { v.sketchId = s.id; showPrev(); drawBook(); changed(true); } },
+              src ? el('img', { src: src, alt: '' }) : el('span', { class: 'noimg', text: 'No preview' }),
+              el('span', { class: 'cap', text: s.title || 'Drawing' }))));
+          });
+          book.appendChild(row);
+        }
+        drawBook();
+        wrap.appendChild(book);
         wrap.appendChild(el('label', { class: 'label', for: 'cap-' + q.id, text: 'Caption' }));
         wrap.appendChild(el('textarea', { class: 'field', id: 'cap-' + q.id, rows: 2, disabled: dis, placeholder: 'What should people notice?',
           oninput: function (e) { v.caption = e.target.value; changed(); } }, v.caption));

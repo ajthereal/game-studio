@@ -54,7 +54,7 @@ Claude reads/writes the same sheet through the Google Sheets connector (e.g. add
 
 - `content/milestones.json` — M0–M7: id, name, skill (Identity, Game Feel, Teaching the Player, Enemies and Bosses, Economy, Progression, Playtesting, Launch), goal (1 line), weeks, tools unlocked, questionIds.
 - `content/questions.json` — question bank. Each: `id, milestone, title, why` (why it matters, 1–2 sentences), `example` (from a real game, 1 sentence), `type`, plus type fields, `docSection` (where the locked answer goes in the Game Doc).
-  Types: `text` (prompt, optional `frame` sentence starter like "___ is a ___ who wants ___ but ___"), `words` (n short fields), `choice` (options each with label + consequence; always followed by a required "Why did you pick this?" field; optional "My own idea" option), `rename` (rows: old name from the Meta AI doc → new name field + "Is this ours, not from another game?" checkbox per row), `sketch` (upload a drawing + caption), `list` (add/remove items).
+  Types: `text` (prompt, optional `frame` sentence starter like "___ is a ___ who wants ___ but ___"), `words` (n short fields), `choice` (options each with label + consequence; always followed by a required "Why did you pick this?" field; optional "My own idea" option), `rename` (rows: old name from the Meta AI doc → new name field + "Is this ours, not from another game?" checkbox per row), `sketch` (upload a drawing + caption, or pick one from the Sketchbook; linking saves the answer at once), `list` (add/remove items).
 - `content/gdd-v5.json` — the original Meta AI doc (below), shown read-only in Game Doc as "Starting draft (v5)".
 
 ### M0 questions (Identity) — write these, in this order

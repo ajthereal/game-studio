@@ -364,3 +364,10 @@ dialog.dlg .close { position: absolute; top: .4rem; right: .4rem; min-width: 48p
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+/* pick from sketchbook */
+.book-thumbs { list-style: none; padding: 0; margin: .4rem 0 1rem; display: flex; flex-wrap: wrap; gap: .7rem; }
+.book-thumb { display: grid; gap: .2rem; width: 104px; min-height: 44px; padding: .3rem; font: inherit; color: inherit; text-align: left; cursor: pointer; background: var(--card); border: var(--line); }
+.book-thumb.on { outline: 3px solid var(--ink); outline-offset: 2px; }
+.book-thumb img, .book-thumb .noimg { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; background: #fff; border: 2px solid var(--ink); display: grid; place-items: center; font-size: .75rem; }
+.book-thumb .cap { font-size: .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

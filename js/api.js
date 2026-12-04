@@ -181,7 +181,7 @@
       if (dataUrl) local._local = dataUrl;
       api.data[tab].push(local);
       var q = memFallback || getQueue();
-      q.push({ tab: tab, row: row, dataUrl: dataUrl || null, kind: dataUrl ? 'sketch' : 'append' });
+      q.push({ qid: GS.uid(), tab: tab, row: row, dataUrl: dataUrl || null, kind: dataUrl ? 'sketch' : 'append' });
       if (!saveQueue(q)) {
         setStatus('saving');
       } else setStatus('saving');
@@ -189,21 +189,27 @@
       return api.flush();
     },
 
+    // Works on the live queue, never a stale copy: rows written while an upload is in flight must survive.
     flush: function () {
       if (flushing) return flushing;
       var q0 = memFallback || getQueue();
       if (!q0.length) return Promise.resolve(true);
       flushing = (async function () {
         try {
-          var q = memFallback || getQueue();
           setStatus('saving');
-          while (q.length) {
+          for (;;) {
+            var q = memFallback || getQueue();
+            if (!q.length) break;
             var it = q[0];
+            if (!it.qid) { it.qid = GS.uid(); saveQueue(q); } // items saved by an older version
+            var qid = it.qid;
             try {
               if (it.kind === 'sketch' && !it.fileId) {
                 var up = await call('POST', { action: 'upload', name: it.row.id + '.jpg', dataUrl: it.dataUrl });
                 it.fileId = up.fileId;
-                saveQueue(q);
+                var q1 = memFallback || getQueue();
+                var mine = q1.filter(function (x) { return x.qid === qid; })[0];
+                if (mine) { mine.fileId = it.fileId; saveQueue(q1); }
                 var s = api.data.sketches.filter(function (r) { return r.id === it.row.id; })[0];
                 if (s) s.fileId = it.fileId;
               }
@@ -211,12 +217,11 @@
               if (it.kind === 'sketch') row.fileId = it.fileId;
               await call('POST', { action: 'append', tab: it.tab, row: row });
             } catch (e) {
-              saveQueue(q);
               setStatus('error', errText(e));
               return false;
             }
-            q.shift();
-            saveQueue(q);
+            var q2 = memFallback || getQueue();
+            saveQueue(q2.filter(function (x) { return x.qid !== qid; }));
           }
           setStatus('saved');
           return true;

@@ -161,9 +161,10 @@
       api.write('answers', { id: GS.uid(), who: GS.who, questionId: qid, value: JSON.stringify(value), status: 'draft' });
       ctx.refreshTitle();
     }
-    function onChange() {
+    function onChange(_v, now) {
       dirty = true;
       clearTimeout(timer);
+      if (now) { saveDraft(); return; } // e.g. a drawing was just linked: do not wait
       timer = setTimeout(saveDraft, 800);
     }
     function onHide() { saveDraft(); }

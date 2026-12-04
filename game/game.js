@@ -63,7 +63,7 @@
     this.running = false;
     this.freeze = 0;
     this.prev = {};
-    this.stats = { hitsLanded: 0, antsKilled: 0, timesHurt: 0, falls: 0, deaths: 0, heals: 0, jumps: 0, slashes: 0, healCancels: 0, pogos: 0 };
+    this.stats = { hitsLanded: 0, antsKilled: 0, timesHurt: 0, falls: 0, deaths: 0, heals: 0, jumps: 0, slashes: 0, healCancels: 0, pogos: 0, rests: 0 };
     this.maxHp = TU.startHealth;
     this.hp = this.maxHp;
     this.silk = 0;
@@ -172,9 +172,12 @@
     this.lastGround = 0; this.bufferT = -9; this.jumping = false; this.cut = false;
     this.attackReady = 0; this.attackStart = -9; this.attackDir = 'fwd'; this.swingHit = null;
     this.stunUntil = 0; this.invUntil = 0;
-    this.healing = false; this.healStart = 0;
+    this.healing = false; this.healStart = 0; this.healAir = false;
+    this.resting = false; this.restUntil = 0; this.restPending = -1; this.lastHurtAt = -9;
     this.lastSafe = { x: z.x, y: z.y };
     this.healRing = this.add.graphics().setDepth(11);
+    this.zz = this.add.text(0, 0, 'Zz', { fontFamily: FONT, fontSize: '20px', color: '#4B4D5A', fontStyle: 'bold' }).setDepth(12).setVisible(false);
+    this.restPrompt = this.add.text(BED.x, BED.y - 58, 'Up: Rest', { fontFamily: FONT, fontSize: '14px', color: '#1B1D2A', fontStyle: 'bold', backgroundColor: '#F4EFDF', padding: { x: 6, y: 3 } }).setOrigin(0.5).setDepth(12).setVisible(false);
     this.wasGround = true;
   };
 
@@ -257,7 +260,9 @@
     this.invUntil = t + TU.invincibility;
     var b = this.hero.body;
     var wasHealing = this.healing;
-    if (wasHealing && TU.healInterruptible) { this.healing = false; this.stats.healCancels++; this.healRing.clear(); }
+    this.lastHurtAt = t; this.restPending = -1;
+    if (this.resting) { this.resting = false; this.zz.setVisible(false); }
+    if (wasHealing && TU.healInterruptible) { this.healing = false; this.healAir = false; this.stats.healCancels++; this.healRing.clear(); }
     if (!(wasHealing && !TU.healInterruptible)) {
       this.stunUntil = t + 0.28;
       var dir = this.hero.x < fromX ? -1 : 1;
@@ -278,7 +283,8 @@
     if (this.dead) return;
     this.dead = true;
     this.stats.deaths++;
-    this.healing = false; this.healRing.clear();
+    this.healing = false; this.healAir = false; this.healRing.clear();
+    this.resting = false; this.zz.setVisible(false);
     var self = this;
     this.hero.body.setVelocity(0, 0);
     this.hero.body.enable = false;
@@ -302,7 +308,8 @@
     this.hero.body.reset(x, y);
     this.hero.body.setVelocity(0, 0);
     this.lastSafe = { x: x, y: y };
-    this.jumping = false; this.healing = false;
+    this.jumping = false; this.healing = false; this.healAir = false; this.resting = false; this.restPending = -1;
+    if (this.zz) this.zz.setVisible(false);
   };
 
   Main.prototype.fellInPit = function () {
@@ -416,16 +423,17 @@
         }
       }
       this.wasGround = onGround;
-      var control = t >= this.stunUntil && !this.healing;
+      var control = t >= this.stunUntil && !this.healing && !this.resting;
       var floaty = TU.floatiness;
 
       // gravity: a little heavier on the way down so landings feel snappy
       b.setGravityY(BASE_G * floaty * (b.velocity.y > 0 ? 1.4 : 1));
+      if (this.healing && this.healAir) { b.setGravityY(0); b.setVelocityY(0); }
       if (b.velocity.y > 900) b.setVelocityY(900);
 
       // horizontal
       var dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
-      if (this.healing) { b.setVelocityX(0); }
+      if (this.healing || this.resting) { b.setVelocityX(0); }
       else if (t < this.stunUntil) { if (onGround) b.setVelocityX(b.velocity.x * (1 - Math.min(1, 6 * dt))); }
       else {
         var air = onGround ? 1 : TU.airControl / 100;
@@ -478,14 +486,14 @@
 
       // heal
       if (this.healing) {
-        if (!c.heal || !onGround) { this.healing = false; this.healRing.clear(); }
+        if (!c.heal || (!onGround && !this.healAir)) { this.healing = false; this.healAir = false; this.healRing.clear(); }
         else {
           var prog = TU.healTime <= 0 ? 1 : (t - this.healStart) / TU.healTime;
           this.healRing.clear();
           this.healRing.lineStyle(5, SEAL, 1); this.healRing.beginPath();
           this.healRing.arc(h.x, h.y - 62, 14, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * Math.min(1, prog)); this.healRing.strokePath();
           if (prog >= 1) {
-            this.healing = false; this.healRing.clear();
+            this.healing = false; this.healAir = false; this.healRing.clear();
             this.hp = Math.min(this.maxHp, this.hp + TU.healAmount);
             this.silk = 0; this.stats.heals++;
             this.burst(h.x, h.y - 10, 14, SEAL, 80);
@@ -496,10 +504,31 @@
       } else if (pressed('heal') && control) {
         if (this.silk < TU.hitsToFill) this.hint('Fill the Aoe meter first');
         else if (this.hp >= this.maxHp) this.hint('Health is already full');
-        else if (!onGround) this.hint('Heal on the ground');
-        else { this.healing = true; this.healStart = t; GSAudio.play('healStart'); b.setVelocityX(0); }
+        else if (!onGround && !TU.healInAir) this.hint('Heal on the ground');
+        else { this.healing = true; this.healAir = !onGround; this.healStart = t; GSAudio.play('healStart'); b.setVelocityX(0); if (this.healAir) b.setVelocityY(0); }
       }
       if (this.healing && TU.healTime <= 0) { /* instant: handled next frame via prog>=1 */ }
+
+      // bed rest (Up at the bed, no attack). Waits a moment so Up + Attack still up-slashes.
+      var atBed = onGround && !this.healing && Math.abs(h.x - BED.x) <= 34;
+      var canRest = atBed && !this.resting && t - this.lastHurtAt >= 1;
+      this.restPrompt.setVisible(canRest);
+      if (this.resting) {
+        this.zz.setPosition(h.x + 14, h.y - 34 - 4 * Math.sin(t * 5)).setVisible(true);
+        if (t >= this.restUntil) {
+          this.resting = false; this.zz.setVisible(false);
+          this.hp = this.maxHp;
+          this.burst(h.x, h.y - 10, 10, SEAL, 60);
+          GSAudio.play('heal');
+          this.paintHud();
+        }
+      } else if (this.restPending >= 0) {
+        if (!canRest || c.attack || pressed('attack')) this.restPending = -1;
+        else if (t - this.restPending >= 0.1) {
+          this.restPending = -1; this.resting = true; this.restUntil = t + 1;
+          this.stats.rests++; b.setVelocityX(0); GSAudio.play('healStart');
+        }
+      } else if (pressed('up') && canRest && !c.attack && control) this.restPending = t;
 
       // pit
       if (h.y - 22 > H + 40) this.fellInPit();
@@ -569,7 +598,7 @@
     this.heroVis.setScale(this.healing ? 1.06 : 1 - Math.min(0.12, Math.abs(vy) / 9000), this.healing ? 0.92 : 1 + Math.min(0.12, Math.abs(vy) / 9000));
     // blink while safe after a hit
     var inv = t < this.invUntil;
-    this.heroVis.setAlpha(inv ? (Math.floor(t * 12) % 2 ? 0.35 : 1) : 1);
+    this.heroVis.setAlpha(this.resting ? 0.55 : inv ? (Math.floor(t * 12) % 2 ? 0.35 : 1) : 1);
     if (this.healing) this.healRing.setPosition(0, 0);
     for (var i = 0; i < this.ants.length; i++) {
       var a = this.ants[i];
@@ -598,7 +627,7 @@
           started: self.running, health: self.hp, maxHealth: self.maxHp, healthShapes: self.hpGfx.length,
           silk: self.silk, silkFull: self.silk >= TU.hitsToFill, silkMax: TU.hitsToFill,
           x: h.x, y: h.y, vx: h.body.velocity.x, vy: h.body.velocity.y, onGround: !!(h.body.blocked.down || h.body.touching.down),
-          healing: self.healing, dead: self.dead, stats: Object.assign({}, self.stats),
+          healing: self.healing, healAir: self.healAir, resting: self.resting, restPrompt: self.restPrompt.visible, dead: self.dead, stats: Object.assign({}, self.stats),
           touchVisible: GSControls.touchVisible(), source: GSControls.source(),
           ants: self.ants.map(function (a) { return { hp: a.hp, alive: a.alive, state: a.state, x: a.zone.x }; }),
           platforms: SOLIDS.filter(function (s) { return !s.floor; }),

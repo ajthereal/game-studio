@@ -42,6 +42,8 @@
         meaning: function (v) { return v === 0 ? 'Healing is instant. It is never risky.' : 'The hero must stand still for ' + v.toFixed(2) + ' seconds to heal' + (v >= 1.5 ? '. Risky with enemies near.' : '.'); } },
       { key: 'healAmount', label: 'Health restored', def: 3, min: 1, max: 3, step: 1, fmt: function (v) { return v + ''; },
         meaning: function (v) { return 'One full Aoe meter gives back ' + v + (v === 1 ? ' health.' : ' health.'); } },
+      { key: 'healInAir', label: 'Heal in the air', def: false, type: 'toggle',
+        meaning: function (v) { return v ? 'Yes: you can heal in the air and float until the heal is done.' : 'No: you must stand on the ground to heal.'; } },
       { key: 'healInterruptible', label: 'A hit cancels the heal', def: true, type: 'toggle',
         meaning: function (v) { return v ? 'If an ant hits you while healing, the heal stops.' : 'Nothing can stop a heal once it starts.'; } }
     ] },

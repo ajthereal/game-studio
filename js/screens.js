@@ -6,7 +6,7 @@
   var REQ_STATUS = [
     ['new', 'New'], ['needs-info', 'Needs info'], ['planned', 'Planned'], ['built', 'Built'], ['not-now', 'Not now']
   ];
-  var DOC_ORDER = ['Mood', 'Title', 'Hero', 'World', 'Names', 'Rules', 'Structure', 'Game feel', 'Story bits', 'Parked ideas'];
+  var DOC_ORDER = ['Mood', 'Title', 'Hero', 'World', 'Names', 'Rules', 'Structure', 'Game feel', 'Tutorial', 'Enemies', 'Boss 1', 'Economy', 'Vine forest', 'Boss 2', 'Playtesting', 'Launch', 'Story bits', 'Parked ideas'];
 
   function isDad() { return GS.who === 'dad'; }
   function back(href, text) {

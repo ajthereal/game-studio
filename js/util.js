@@ -48,7 +48,15 @@ window.GS = window.GS || {};
     menu: 'M4 7h16 M4 12h16 M4 17h16',
     tune: 'M4 7h9 M17 7h3 M4 17h3 M11 17h9 M13 4v6 M7 14v6',
     play: 'M7 4.5l13 7.5-13 7.5z',
-    image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M9 9.5v.01'
+    image: 'M4 5h16v14H4z M4 16l5-5 4 4 3-3 4 4 M9 9.5v.01',
+    level: 'M3 20h18 M3 20v-5h5v5 M11 20v-9h4 M17 20v-3h4 M14 7h4 M5 9l2-3 2 3',
+    undo: 'M9 14L4 9l5-5 M4 9h10a6 6 0 0 1 0 12h-3',
+    redo: 'M15 14l5-5-5-5 M20 9H10a6 6 0 0 0 0 12h3',
+    minus: 'M5 12h14',
+    trash: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3',
+    pen: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
+    move: 'M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3',
+    resize: 'M4 9V4h5 M20 15v5h-5 M4 4l7 7 M20 20l-7-7'
   };
   GS.icon = function icon(name, size) {
     var s = document.createElementNS(NS, 'svg');

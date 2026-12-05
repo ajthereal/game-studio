@@ -96,6 +96,31 @@
       return best ? D.parse(best.value).hypothesis || '' : '';
     },
 
+    // Levels (Phase 3): latest row per level:<uid>, deleted ones hidden. Newest edit first.
+    levels: function () {
+      var seen = {};
+      D.rows('answers').forEach(function (r) {
+        if (String(r.questionId).indexOf('level:') === 0) seen[r.questionId] = r;
+      });
+      return Object.keys(seen).map(function (k) {
+        var r = seen[k], v = D.parse(r.value);
+        return { id: k, uid: k.slice(6), status: r.status, ts: r.ts, deleted: !!v.deleted, data: GS_LEVELS.clean(v) };
+      }).filter(function (l) { return !l.deleted; })
+        .sort(function (a, b) { return String(b.ts).localeCompare(String(a.ts)); });
+    },
+    level: function (uid) { return D.levels().filter(function (l) { return l.uid === uid; })[0] || null; },
+    // What the Rule checker needs from his answers and tuning.
+    levelRuleOpts: function () {
+      var cur = D.tuningCurrent();
+      var beds = D.lockedRow('tut-beds') || D.latest('tut-beds');
+      var fa = D.lockedRow('first-ant') || D.latest('first-ant');
+      return {
+        jumpHeight: (cur ? cur.values : D.defaultTuning()).jumpHeight,
+        beds: beds ? D.parse(beds.value) : null,
+        firstAnt: fa ? String(D.parse(fa.value).text || '').trim() : ''
+      };
+    },
+
     notesFor: function (id) { return D.rows('notes').filter(function (r) { return r.targetId === id; }); },
 
     requests: function () {

@@ -120,6 +120,7 @@
         el('button', { class: 'btn seal-btn', type: 'submit', id: 'nl-make', text: 'Make the level' })));
     dlg = GS.dialog('New level', form);
   }
+  GS.newLevelDialog = newLevelDialog; // also used by "+ New room" on the World map
 
   S.levels = function () {
     if (!D.unlocked('M2')) return locked('Level editor');

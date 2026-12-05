@@ -136,6 +136,7 @@
       else if (p[0] === 'requests' && p[1]) r = S.request(p[1], ctx);
       else if (p[0] === 'requests') r = S.requests(ctx);
       else if (p[0] === 'tuning') r = S.tuning(ctx);
+      else if (p[0] === 'play' && p[1] === 'game') r = S.playGame(ctx, p[2]);
       else if (p[0] === 'play' && p[1] === 'level' && p[2]) r = S.play(ctx, p[2]);
       else if (p[0] === 'play') r = S.play(ctx);
       else if (p[0] === 'afterplay' && p[1] === 'level' && p[2]) r = S.afterplay(ctx, p[2]);
@@ -147,6 +148,9 @@
       else if (p[0] === 'economy') r = S.economy(ctx);
       else if (p[0] === 'milestones') r = S.milestones(ctx);
       else if (p[0] === 'roadmap') r = S.roadmap(ctx);
+      else if (p[0] === 'world') r = S.world(ctx);
+      else if (p[0] === 'game-settings') r = S.gameSettings(ctx);
+      else if (p[0] === 'build') r = S.build(ctx);
       else r = { node: el('div', { class: 'page' }, el('h1', { text: 'That page is not in the Studio' }), el('a', { class: 'btn', href: '#/', text: 'Back home' })) };
     } catch (e) {
       console.error(e);
@@ -170,7 +174,7 @@
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
       if (document.querySelector('dialog[open]')) return;
       var p = parse();
-      if (p[0] === 'q' || p[0] === 'tuning' || p[0] === 'afterplay' || p[0] === 'play' || (p[0] === 'requests' && p[1]) || p[0] === 'sketchbook' || (p[0] === 'levels' && p[1]) || p[0] === 'bosses' || p[0] === 'economy' || p[0] === 'roadmap') return;
+      if (p[0] === 'q' || p[0] === 'tuning' || p[0] === 'afterplay' || p[0] === 'play' || (p[0] === 'requests' && p[1]) || p[0] === 'sketchbook' || (p[0] === 'levels' && p[1]) || p[0] === 'bosses' || p[0] === 'economy' || p[0] === 'roadmap' || p[0] === 'world' || p[0] === 'game-settings') return;
       route();
     }, 300);
   }

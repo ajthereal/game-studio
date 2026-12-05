@@ -114,6 +114,18 @@
     tiles.appendChild(D.unlocked('M4') ? tile('#/economy', 'coins', 'Economy calculator', D.economy('current') ? 'Earn, spend, choose' : 'Start from your answers') : lockedTile('Economy calculator', 'M4'));
     root.appendChild(tiles);
 
+    // Mini-engine: opens from M2 current onward
+    var eng = el('section', { class: 'tiles engine-tiles', 'aria-label': 'Mini-engine' });
+    var m2 = D.unlocked('M2');
+    var placedN = 0;
+    if (m2) { var wr = D.worldRow(); placedN = wr ? GS_WORLD.placed(wr.data, D.levelMap()).length : 0; }
+    var bl = m2 ? D.builds() : [];
+    eng.appendChild(m2 ? tile('#/world', 'map', 'World map', placedN ? placedN + (placedN === 1 ? ' room' : ' rooms') + ' on the map' : 'Join your rooms into one game') : lockedTile('World map', 'M2'));
+    eng.appendChild(m2 ? tile('#/game-settings', 'tune', 'Game settings', 'Title, cover, opening') : lockedTile('Game settings', 'M2'));
+    eng.appendChild(m2 ? tile('#/build', 'play', 'Build & Play', bl.length ? 'Last build ' + bl[bl.length - 1].version : 'Play the whole game') : lockedTile('Build & Play', 'M2'));
+    root.appendChild(el('h2', { class: 'group-h engine-h', text: 'Mini-engine' }));
+    root.appendChild(eng);
+
     // Badges
     var badges = el('section', { class: 'badges', 'aria-label': 'Skill badges' });
     badges.appendChild(el('h2', { class: 'small-h', text: 'Skill badges' }));

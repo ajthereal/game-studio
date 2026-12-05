@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Play</title>
+<script>
+// The public player: no Studio, no secrets. It loads ../builds/<v>.json and runs the same game code.
+// Bump BUILD on every release (keep it the same as in ../index.html).
+window.GS_BUILD = "9";
+window.GS_PLAYER = true;
+document.write('<link rel="stylesheet" href="../game/game.css?v=' + GS_BUILD + '">');
+</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<div id="top-btns">
+  <button type="button" id="btn-back" hidden>Back</button>
+  <button type="button" id="btn-done" hidden>Done</button>
+  <button type="button" id="btn-sound" aria-pressed="false">Sound on</button>
+  <button type="button" id="btn-pause" hidden>Pause</button>
+</div>
+
+<div id="touch" hidden>
+  <div id="dpad" aria-label="Move">
+    <button type="button" class="tb" id="t-left" data-k="left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <button type="button" class="tb" id="t-right" data-k="right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+  </div>
+  <button type="button" class="tb round" id="t-jump" data-k="jump">Jump</button>
+  <button type="button" class="tb round" id="t-attack" data-k="attack">Attack</button>
+  <button type="button" class="tb round small" id="t-heal" data-k="heal">Heal</button>
+  <button type="button" class="tb round small" id="t-up" data-k="up">Aim up</button>
+  <button type="button" class="tb round small" id="t-down" data-k="down">Aim down</button>
+</div>
+
+<div class="overlay" id="start" hidden>
+  <div class="panel">
+    <h1>Test room</h1>
+    <p id="start-hyp"></p>
+    <button type="button" id="start-btn">Tap to start</button>
+  </div>
+</div>
+<div class="overlay" id="turn">
+  <div class="panel">
+    <svg viewBox="0 0 48 48" class="rot"><rect x="14" y="4" width="20" height="40" rx="3"/><path d="M40 14c4 3 4 17 0 20 M42 30l-2 4-4-2"/></svg>
+    <h1>Turn your iPad sideways</h1>
+    <p>The game plays in landscape.</p>
+  </div>
+</div>
+<div class="overlay" id="loading">
+  <div class="panel"><h1>Loading the game</h1><p id="loading-msg">One moment.</p></div>
+</div>
+<div class="overlay" id="lv-err" hidden>
+  <div class="panel">
+    <h1 id="lv-err-title">The game can't open</h1>
+    <p id="lv-err-msg"></p>
+    <button type="button" class="pbtn seal" id="lv-err-back" hidden>Back</button>
+  </div>
+</div>
+<div class="overlay title-screen" id="title" hidden>
+  <span class="test-build" id="title-test" hidden>Test build</span>
+  <div class="panel title-panel">
+    <img id="title-cover" alt="" hidden>
+    <h1 id="title-name"></h1>
+    <div class="panel-btns" id="title-btns">
+      <button type="button" class="pbtn seal" id="title-new">New game</button>
+      <button type="button" class="pbtn" id="title-continue" hidden>Continue</button>
+    </div>
+    <div id="title-confirm" hidden>
+      <p>Start a new game? Your saved game is lost.</p>
+      <div class="panel-btns">
+        <button type="button" class="pbtn seal" id="title-new-yes">Start over</button>
+        <button type="button" class="pbtn" id="title-new-no">Keep my save</button>
+      </div>
+    </div>
+    <p class="whatsnew" id="title-whatsnew" hidden></p>
+  </div>
+</div>
+<div class="overlay" id="pause" hidden>
+  <div class="panel">
+    <h1>Paused</h1>
+    <div class="pause-btns">
+      <button type="button" class="pbtn seal" id="p-resume">Resume</button>
+      <button type="button" class="pbtn" id="p-restart">Restart from last bed</button>
+      <button type="button" class="pbtn" id="p-title">Back to title</button>
+      <button type="button" class="pbtn" id="p-studio" hidden>Back to Studio</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
+<div class="overlay" id="err" hidden>
+  <div class="panel">
+    <h1>The game stopped</h1>
+    <p id="err-msg"></p>
+  </div>
+</div>
+
+<script>
+document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.1/phaser.min.js"><\/script>');
+</script>
+<script>
+(function () {
+  var files = ['../js/tuning-defs.js', '../js/world-model.js', '../game/gamemode.js', '../game/audio.js', '../game/controls.js', '../game/game.js', 'play.js'];
+  files.forEach(function (f) { document.write('<script src="' + f + '?v=' + GS_BUILD + '"><\/script>'); });
+})();
+</script>
+</body>
+</html>

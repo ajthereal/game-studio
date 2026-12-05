@@ -227,3 +227,6 @@ Area 2: Moss-Infected Pilgrims. Boss Moss Infected Beast Fly — Fly Charge, Sil
 Area 3 Bone Village: peaceful pilgrim village, no enemies, buy and rest. Shop sells Mask Shards; 4 shards = +1 mask.
 Silk: meter on right, 10 hits = full. Heal costs full bar, heals 3 masks. Silk Shots: kunai-like, fast; 15 shots per full bar. Trade-off: 1 bar = 1 heal or 15 shots.
 Core loop: hit enemies for silk; spend on shots or save for heal; beat boss to unlock next area; rest in village, buy shards.
+
+## Mini-engine
+See `ENGINE.md` (the spec for turning the Studio designs into one game) and track E in `content/roadmap.json`.

@@ -170,8 +170,31 @@ In the `answers` tab, special questionIds (latest row per id wins; ignored by qu
 - A locked level shows "Change this level" (like "Change my answer"); painting after that saves a draft. Rename and the trace sketch keep the current status.
 - Editor uses one finger to paint, two fingers to move around, plus a Move tool. Columns are numbered from 1.
 
+## Phase 4 — M3 Boss cards and M4 Economy calculator (building now)
+
+Both are design tools, not playable features: Jayden plans with numbers and a checker shows what his numbers mean. No auto-fix, no suggestions. Jayden had locked all M0–M7 questions by 5 Dec 2026; both tools start from those answers.
+Tools unlock as before (when their milestone is current). Data in the `answers` tab with ids containing `:` (latest row per id wins; draft autosave ~3 s debounce; "Lock it in"; Dad notes with targetId = the id; history kept). Both add a short section to the Game Doc from locked rows ("Bosses", "Economy").
+
+### Boss cards (tool "Boss cards", route `#/bosses`)
+- `boss:<uid>` value `{name, arenaSketchId, hp, reward, phases:[{startsAt (% of boss health left, first phase 100), note, attacks:[{name, tell (what the player sees/hears), tellTime s, damage (health), punish s (time the player can hit back after), dodge (how to avoid it)}]}], deleted?}`.
+- First open with no cards: create two from his answers (only his own words, numbers left at simple defaults tellTime 0.6, damage 1, punish 1.0, hp 30): "Fallen general" (boss1-name; phases count from boss1-phases: three → 3 phases at 100/66/33; arena = boss1-arena sketch; reward from boss1-reward) and a forest boss named "Forest fly" with attacks from boss2-attacks split on commas ("Fly swoop", "web kunais") and 1 phase. Jayden can rename everything.
+- Card view: looks like a pinned trading card — name, arena sketch thumbnail (pick from Sketchbook), health, reward, phase tabs. Each phase: attack rows (fields above), add/remove/reorder attacks (up/down buttons), add/remove phases.
+- Pattern strip per phase: a horizontal timeline of the attacks in order, each block split into tell (light hatched), attack (vermilion), punish (ink outline) with widths by seconds, labelled. Loops visually.
+- **Fair-fight checker** (live, ✓/!, "Why?" lines), using his tuning (`tuning:current`: startHealth, attackCooldown) and his answers:
+  1. Every attack has a tell. 2. Every tell is at least 0.3 s ("faster than people can react"); compare to his Varr ant tell (ant-warning answer / antTell). 3. Every attack has a punish window > 0 (his boss1-attacks rule: "warning, then attack, then punish window"). 4. Hits to lose: per phase, "the player can take N of these before dying" (startHealth / max damage); ! if a single attack takes ≥ half the health. 5. Each phase after the first changes something (new attack, or a shorter tell, or more damage) — else "phase N plays the same as phase N-1". 6. Fight length estimate: hits needed = hp; hits per punish window ≈ floor(punish / attackCooldown), at least 1; cycle time = sum over attacks of (tellTime + 0.4 + punish); estimate = hits needed ÷ hits per cycle × cycle time, shown as "about M min S s" with a note (✓ 1–4 min, ! shorter "over before the player learns it", ! longer "players get tired"). 7. His fairness goal is shown as a reminder line: "When players lose, they should think: <boss1-fair>". Each ! rule names the attack/phase.
+
+### Economy calculator (tool "Economy calculator", route `#/economy`)
+- `economy:current` value `{sources:[{name, nults, perMinute}], areas:[{name, minutes}], shopAfter (area index), items:[{name, price, buyOrder}], deathsPerArea, recoverChance %}`; plus presets `economy:A` / `economy:B` like tuning.
+- First open: build from his answers — sources from nult-sources ("Defeated enemies drop nults": 5 nults × 4 per minute; "In chest": 50 nults × 0.2 per minute), areas Tutorial 5 min (tut-length), Area 1 10 min, Area 2 10 min, Area 3 10 min; shopAfter = after Area 2 (hub-place / hub-revisit after-2); items: Health upgrade 300 (health-price) + each shop-items entry with its number parsed from the text (Protection amulet 120, Map 70, Compass 120); deathsPerArea 1, recoverChance 70 (death-revisit: dropped Nults in a web circle you hit to get back). All editable with steppers/sliders sized for touch.
+- Results (live):
+  - Nults per minute, and "a Health upgrade takes about N minutes" vs his own answer ("You planned about 10 minutes").
+  - Balance-over-time chart (inline SVG, no library): x = minutes, y = Nults, area bands labelled, the shop visit marked, purchases (in buyOrder, buy as soon as affordable while at the shop; after the first visit assume a shop visit at the end of every later area) shown as drops with item names. Deaths modelled as expected loss: each death drops the Nults carried, recovered with recoverChance.
+  - First shop visit card: "You arrive with about X Nults. You can buy: …. You can't buy yet: …."
+- **Real-choice checker** (✓/!, "Why?"), from the M4 goal "every shop visit is a real choice": 1. At the first visit the player can afford at least one item ("nothing to buy feels bad"). 2. They can't afford everything ("if you can buy it all, there is no choice"). 3. No item costs less than 1 minute of play ("too cheap to matter"). 4. Every item is affordable by the end of the last area. 5. Health upgrade time matches his plan within ±30 %. 6. Death cost: "one death costs about N Nults, about M min of play" — ! above 3 minutes ("players may quit").
+- Buttons: Save as A / B, Load A / B, Reset to my answers, Lock it in.
+
 ### After this
-Boss cards (M3), economy calculator (M4).
+Progress map (M5), Playtest log (M6), Launch checklist (M7).
 
 ## Original doc (v5) — for content/gdd-v5.json
 Story: Dad was King and Weaver with silk powers; you inherited them. The Skarr Clan attacks and kills your dad. Your own soldiers capture you and hand you to the Skarr. The Skarr put you in a cage that blocks silk. A Silk Fly lands on the cage, it breaks, you're free.

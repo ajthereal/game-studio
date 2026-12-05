@@ -152,14 +152,33 @@
   };
 
   // ---------------- Play ----------------
-  S.play = function () {
+  // Writes the level the game will load. Returns '' or a plain error.
+  GS.writeLevelLive = function (lv) {
+    var ok = lsSet('gs-level-live', JSON.stringify({ id: 'level:' + lv.uid, uid: lv.uid, name: lv.data.name, w: lv.data.w, h: lv.data.h, rows: lv.data.rows }));
+    return ok ? '' : 'This iPad would not keep the level for the game (storage is full or private browsing).';
+  };
+
+  S.play = function (ctx, levelUid) {
     if (!D.unlocked('M1')) return locked('Play');
     var applied = D.tuningCurrent();
     // The game reads this copy. Keep it in step with the sheet, or with the starting numbers.
     lsSet(LIVE, JSON.stringify({ values: applied ? applied.values : D.defaultTuning(), hypothesis: applied ? applied.hypothesis : '', ts: applied ? applied.ts : '' }));
+    var lv = levelUid ? D.level(levelUid) : null;
     var root = page('play');
-    root.appendChild(back('#/'));
-    root.appendChild(head('Play', 'Test your guess in the test room.'));
+    if (levelUid) {
+      root.appendChild(back('#/levels/' + levelUid, 'Back to the editor'));
+      if (!lv) { root.appendChild(head('That level is not here')); root.appendChild(el('p', { class: 'empty-state', text: 'It may have been deleted. Open the Level editor to pick another one.' })); return { node: root }; }
+      var live = null;
+      try { live = JSON.parse(lsGet('gs-level-live')); } catch (e) {}
+      if (!live || live.uid !== levelUid) {
+        var err = GS.writeLevelLive(lv);
+        if (err) root.appendChild(el('p', { class: 'inline-msg err', role: 'alert', text: err }));
+      }
+      root.appendChild(head('Play: ' + lv.data.name, 'Play your level with your own tuning.'));
+    } else {
+      root.appendChild(back('#/'));
+      root.appendChild(head('Play', 'Test your guess in the test room.'));
+    }
     var card = el('section', { class: 'card hyp-card' });
     if (applied) {
       card.appendChild(el('p', { class: 'small-h', text: 'Your guess' }));
@@ -169,7 +188,7 @@
     }
     root.appendChild(card);
     var q = api.mock ? '?mock=1' : '';
-    var src = 'game/index.html' + q + (q ? '&' : '?') + 'v=' + (window.GS_BUILD || '');
+    var src = 'game/index.html' + q + (q ? '&' : '?') + (levelUid ? 'level=1&' : '') + 'v=' + (window.GS_BUILD || '');
     var frame = el('iframe', { class: 'game-frame', id: 'game-frame', src: src, title: 'The game', allow: 'gamepad; fullscreen', allowfullscreen: 'true' });
     frame.addEventListener('load', function () { try { frame.contentWindow.focus(); } catch (e) {} });
     root.appendChild(el('div', { class: 'frame-wrap' }, frame));
@@ -177,8 +196,9 @@
     var base = applied ? applied.values : D.defaultTuning();
     var changed = draft && !same(draft, base);
     root.appendChild(el('div', { class: 'row actions' },
-      el('a', { class: 'btn seal-btn', id: 'done-btn', href: '#/afterplay', text: 'Done playing' }),
+      el('a', { class: 'btn seal-btn', id: 'done-btn', href: levelUid ? '#/afterplay/level/' + levelUid : '#/afterplay', text: 'Done playing' }),
       el('a', { class: 'btn', id: 'full-link', href: src, text: 'Full screen' }),
+      levelUid ? el('a', { class: 'btn', href: '#/levels/' + levelUid, text: 'Change the level' }) : null,
       el('a', { class: 'btn', href: '#/tuning', text: 'Change numbers' }),
       changed ? el('button', { class: 'btn', type: 'button', id: 'apply-play', text: 'Apply my changes', onclick: function () { applyFlow(draft); } }) : null));
     if (changed) root.appendChild(el('p', { class: 'muted', text: 'You have changes on the Tuning screen that the game is not using yet.' }));
@@ -190,12 +210,13 @@
   var RIGHT = [['yes', 'Yes'], ['partly', 'Partly'], ['no', 'No']];
   function rightLabel(v) { return (RIGHT.filter(function (r) { return r[0] === v; })[0] || [0, ''])[1]; }
 
-  S.afterplay = function () {
+  S.afterplay = function (ctx, levelUid) {
     if (!D.unlocked('M1')) return locked('After play');
     var applied = D.tuningCurrent();
+    var lv = levelUid ? D.level(levelUid) : null;
     var root = page('afterplay');
-    root.appendChild(back('#/play', 'Play'));
-    root.appendChild(head('After play', 'Was your guess right? Write it down while you remember.'));
+    root.appendChild(back(levelUid ? '#/play/level/' + levelUid : '#/play', 'Play'));
+    root.appendChild(head('After play', lv ? 'You played "' + lv.data.name + '". Was your guess right? Write it down while you remember.' : 'Was your guess right? Write it down while you remember.'));
     var line = statusLine();
     var f = { right: '', fun: 0 };
     var msg = el('p', { class: 'inline-msg err', role: 'alert' });
@@ -238,7 +259,8 @@
       msg.textContent = '';
       var uid = GS.uid();
       api.write('answers', { id: GS.uid(), who: GS.who, questionId: 'playtest:' + uid, status: 'locked', value: JSON.stringify({
-        tuningTs: applied ? applied.ts : '', fun: f.fun, hardest: hardest.value.trim(), change: change.value.trim(), wasRight: f.right || '', why: why.value.trim() }) });
+        tuningTs: applied ? applied.ts : '', fun: f.fun, hardest: hardest.value.trim(), change: change.value.trim(), wasRight: f.right || '', why: why.value.trim(),
+        levelId: levelUid ? 'level:' + levelUid : undefined, levelName: lv ? lv.data.name : undefined }) });
       GS.rerender();
     });
     root.appendChild(card);
@@ -254,7 +276,8 @@
       var li = el('li', { class: 'card pt-item', 'data-id': r.questionId },
         el('div', { class: 'pt-top' }, el('span', { class: 'when', text: GS.fmtDate(r.ts) }),
           d.wasRight ? el('span', { class: 'chip pt-' + d.wasRight, text: 'Right: ' + rightLabel(d.wasRight) }) : null,
-          el('span', { class: 'chip', text: 'Fun ' + d.fun + ' of 5' })),
+          el('span', { class: 'chip', text: 'Fun ' + d.fun + ' of 5' }),
+          d.levelId ? el('span', { class: 'chip draft', text: 'Level: ' + (d.levelName || 'a level') }) : null),
         el('p', { class: 'pt-hyp' }, el('strong', { text: 'Guess: ' }), hyp ? 'I think this will make the game feel ' + hyp : 'Starting numbers, no guess'),
         d.why ? el('p', null, el('strong', { text: 'Why: ' }), d.why) : null,
         d.hardest ? el('p', null, el('strong', { text: 'Hardest: ' }), d.hardest) : null,

@@ -62,6 +62,7 @@
       } else if (cur.questionIds.length) {
         card.appendChild(el('p', { class: 'note', text: 'Every question here is locked. Dad marks the milestone done when it is ready.' }));
         if (cur.id === 'M1') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/tuning', text: 'Play and tune' }));
+        if (cur.id === 'M2') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/levels', text: 'Build a level' }));
         card.appendChild(el('a', { class: 'btn big', href: '#/milestones', text: 'See milestones' }));
       } else {
         card.appendChild(el('p', { class: 'note', text: 'The questions for this milestone are not written yet.' }));
@@ -103,7 +104,9 @@
     tiles.appendChild(tile('#/milestones', 'milestone', 'Milestones', done.size + ' of ' + D.milestones.length + ' done'));
     tiles.appendChild(D.unlocked('M1') ? tile('#/tuning', 'tune', 'Tuning', 'Move the numbers, feel the change') : lockedTile('Tuning', 'M1'));
     tiles.appendChild(D.unlocked('M1') ? tile('#/play', 'play', 'Play', 'Test your guess in the test room') : lockedTile('Play', 'M1'));
-    [['Level editor', 'M2'], ['Boss cards', 'M3'], ['Economy calculator', 'M4']].forEach(function (t) { tiles.appendChild(lockedTile(t[0], t[1])); });
+    var lvN = D.unlocked('M2') ? D.levels().length : 0;
+    tiles.appendChild(D.unlocked('M2') ? tile('#/levels', 'level', 'Level editor', lvN ? lvN + (lvN === 1 ? ' level' : ' levels') : 'Build your first level') : lockedTile('Level editor', 'M2'));
+    [['Boss cards', 'M3'], ['Economy calculator', 'M4']].forEach(function (t) { tiles.appendChild(lockedTile(t[0], t[1])); });
     root.appendChild(tiles);
 
     // Badges

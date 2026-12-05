@@ -134,8 +134,36 @@ Meaning examples: "10 hits ≈ about 3 ants to fill the Aoe meter", "Jump 3.5 ti
 - Home: mission card for M1 points to the next unanswered M1 question, or to "Play and tune" when all locked.
 - Dad sees the same; notes work on playtests too (targetId = `playtest:<uid>`).
 
-## Phase 3+ (not now)
-Later: level editor (M2, 6 tiles + rule checker), boss cards (M3), economy calculator (M4).
+## Phase 3 — M2 Level editor (building now)
+
+Goal: Jayden builds the tutorial fortress himself from tiles, checks it against design rules, and plays it in the real game with his own tuning. He has a 2-floor sketch of it (`tut-map`).
+
+### Data (no Apps Script change)
+In the `answers` tab, special questionIds (latest row per id wins; ignored by question list, Game Doc counters, as all ids with `:`):
+- `level:<uid>` — value JSON `{name, w, h, rows:[string,...], sketchId?}`, status `draft` (auto-save, debounced ~3 s after the last edit, and on leaving the screen) or `locked` ("Lock it in"). `rows` is h strings of w chars, top to bottom.
+- Tile chars: `.` empty, `#` ground (solid), `=` platform (jump up through it, stand on it), `^` spikes, `B` bed, `a` Varr ant, `S` start (exactly one), `E` exit.
+- A level deleted by Jayden = new row with `{...,deleted:true}`; hidden in the list, never removed from the sheet.
+- Playtests of a level reuse `playtest:<uid>` with extra `levelId`.
+
+### Level editor screen (tool "Level editor", unlocks when M2 is current)
+- List of levels (name, size, Draft/Locked, last edited) + "New level" (asks name, default "Tutorial fortress", size default 60 wide × 17 tall; w 30–150, h 12–34). New levels start with a ground row at the bottom.
+- Editor: the grid, a tile palette (the 6 tiles: Ground, Platform, Spikes, Bed, Varr ant, Exit — plus Start and Eraser), each a ≥ 48 px button with a simple drawn icon and its name. Tap or drag a finger to paint (pointer events, one finger paints; two-finger pan/scroll still works — or a Paint / Move toggle if simpler and reliable on iPad Safari). Placing Start removes the old Start. Zoom − / + buttons. Undo and Redo (at least 50 steps). Fill-a-row is not needed.
+- "Trace my sketch": pick a sketch from the Sketchbook (default his `tut-map` answer sketch); shown behind the grid with an opacity slider and a show/hide toggle, stretched to the level size. Stored as `sketchId`.
+- Rename, resize (keeps tiles, crops or adds empty from the right/top), delete (confirm).
+- Save state uses the same save dot and messages as the rest of the Studio. "Lock it in" like questions. Dad can add notes (targetId = `level:<uid>`), shown under the editor.
+- **Rule checker** panel (always visible, updates live, never blocks saving or playing). Each rule is a line with ✓ / ! and a short reason a kid understands. Rules:
+  1. One Start. 2. At least one Exit. 3. Exit can be reached from Start (rough check using his tuning: jump rise = floor(jumpHeight) tiles, horizontal jump reach ≈ 4 tiles, falls any height; platforms can be jumped through from below; spikes are not safe to stand on). If not: "The player can't reach the Exit from the Start. Look near column N." (the farthest reachable column). 4. Bed count vs his `tut-beds` answer ("You planned 1 bed, this level has 2."). 5. First Varr ant (closest to Start along the path) stands on flat ground with at least 3 free tiles on each side ("room to learn how to hit it", from his `first-ant` answer). 6. No spikes within 3 tiles of the Start ("the player should learn to move before anything can hurt them"). 7. Every Varr ant stands on ground or a platform. 8. Nothing important is unreachable (beds/ants that the player can never get to: list them).
+  Each rule has a small "Why?" that expands one design sentence. No AI, no auto-fix buttons.
+- "Play this level": writes `gs-level-live` (the level JSON + id) and `gs-tuning-live` (his current applied tuning), opens Play with the game in level mode. Playing a draft is fine.
+
+### Game in level mode (`/game/index.html?level=1`)
+- Reads `gs-level-live`; if missing or broken, plain message and a Back button. 32 px tiles; the world is the level size; camera follows the hero with bounds (deadzone, light lerp). Background/UI stays grey-box.
+- Ground = solid; Platform = one-way (land from above, jump up through, Down+Jump drops through is not needed); Spikes = lose 1 health, short knockback, respawn at last safe ground; falling out of the bottom = same. Bed = same bed and rest as the test room, and touching/resting at it sets the respawn point. Varr ant = same ant as the test room, patrolling on its own ground or platform without walking off edges or into spikes. Start = hero spawn and first respawn point. Exit = a door; touching it shows "Level complete" with time and number of deaths, then "Play again" / "Done playing" (to the after-play screen, playtest saved with levelId).
+- Death (health 0): respawn at last bed (else Start), full health.
+- The test room (no `?level`) keeps working exactly as now.
+
+### After this
+Boss cards (M3), economy calculator (M4).
 
 ## Original doc (v5) — for content/gdd-v5.json
 Story: Dad was King and Weaver with silk powers; you inherited them. The Skarr Clan attacks and kills your dad. Your own soldiers capture you and hand you to the Skarr. The Skarr put you in a cage that blocks silk. A Silk Fly lands on the cage, it breaks, you're free.

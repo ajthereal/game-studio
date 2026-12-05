@@ -41,7 +41,27 @@ Title, cover (pick from Sketchbook, preview), opening: how long the hero lies do
 - Errors are caught and shown in plain words, like level mode.
 
 ### Publishing (Claude's job until a backend can write to GitHub)
-When AJ or Jayden publishes: Claude reads the `build:<v>` and `buildpart:<v>:*` rows with the Google Sheets connector, joins the parts, checks the JSON, writes `builds/<v>.json` and updates `builds/index.json`, commits, pushes, then appends `build:<v>` with status `live` and `url` = `https://ajthereal.github.io/game-studio/play/?v=<v>`. The snapshot holds no secrets (Drive file ids of sketches are fine; they are view-only links).
+When AJ or Jayden publishes: Claude reads the `build:<v>` and `buildpart:<v>:*` rows with the Google Sheets connector, joins the parts in number order (`buildpart:<v>:0`, `:1`, …; each value is raw text, not JSON), checks the JSON, writes `builds/<v>.json` and updates `builds/index.json`, commits, pushes, then appends `build:<v>` with status `live` and `url` = `https://ajthereal.github.io/game-studio/play/?v=<v>`. The snapshot holds no secrets (Drive file ids of sketches are fine; they are view-only links).
+
+### Decisions made while building (E1)
+- Routes: `#/world`, `#/game-settings`, `#/build`, `#/play/game` (test play from the title screen) and `#/play/game/<uid>` (Play from a room). Code: `js/world-model.js` (pure: exits, links, map checker, snapshot, parts, versions), `js/world.js` (the screens), `game/gamemode.js` (reads a snapshot), `play/index.html` + `play/play.js` (public player).
+- Home: a "Mini-engine" heading with three tiles (World map, Game settings, Build & Play) under the tool tiles; locked tiles until M2 is current.
+- Map: room cards are 180 × 112 px; zoom 50–120 %; "Show all" zooms out to fit every room (also on open). Areas are edited in an "Areas" dialog (rename, delete, add). A room dropped inside an area's box joins that area, else "No area".
+- Tapping a room in "Not placed yet" selects it; the inspector then offers "Put it on the map" (to the right of the other rooms), so placing works without dragging. In portrait the list is a strip above the map and rooms are dragged down.
+- Exit names: within 4 columns of the left/right edge → "Left exit" / "Right exit"; else top 2 rows → "Top exit"; bottom row → "Bottom exit"; else "Exit at column N". Two exits with the same name both become "Exit at column N" (plus ", row M" if still the same).
+- "Leads to": picking a room links at once to its best door (the opposite side, not linked yet); the second picker changes the door. Only other rooms on the map that have an Exit are offered.
+- Arriving through a door: Left exit → one column to the right, Right exit → one to the left; other exits go toward the middle of the room. The hero stands on that tile's floor, facing in.
+- Map checker rule 5 (dead ends) is a note: it never shows "!", it lists the rooms. `world:current` rows are always `draft` (autosave only); Game settings has Lock it in.
+- openingLieSeconds starts at 3: his `opening` answer has no number in it, so the spec's 3 is used.
+- `buildpart` rows hold the raw chunk text, not JSON: wrapping it would escape every quote and could push a 40,000-character part past the 50,000-character cell. Cells are written as plain text, so nothing is read as a formula.
+- Publish says why and stops when there are no locked rooms on the map, the start room is not locked, or What's new is empty. What's new is kept on the device until it is published.
+- Test play writes the snapshot (all placed rooms, drafts included, plus `test: true`) every time `#/play/game` opens.
+- Rooms change by restarting the game scene; health and the Aoe meter carry over through doors. A room with no Start tile starts at its first bed, else just inside its first exit.
+- New game when a save exists asks "Start a new game? Your saved game is lost." first, then clears the save. Continue with a save from a room that is not in the build says so.
+- Standing at a bed saves; "Game saved" shows only when the saved place changes. Restart from last bed gives full health.
+- Play from a room shows "Tap to start" (iOS audio) instead of the title screen; with no save, death sends the hero back to that room's start spot.
+- The player only fetches a build listed in `builds/index.json`, so a missing version shows "This build isn't online yet." without a failed request; an empty list shows "No build is online yet."
+- Roadmap: E1.8 is named "… (Claude puts it online)", because the link only works after Claude's publishing step.
 
 ### Not in E1
 Gates and powers (E4), inspector for objects (E2), Nults, shop and NPCs (E2), bosses that fight (E3), art (E5), menus beyond pause (E6).

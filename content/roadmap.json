@@ -224,55 +224,65 @@
         {
           "id": "E1",
           "name": "World map and Build & Play (build 0.1)",
-          "status": "building",
+          "status": "done",
           "goal": "Title screen to tutorial to Varr camp, playable as one game.",
           "features": [
             {
               "id": "E1.1",
               "name": "One game data file the engine plays (all rooms, links, settings)",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.2",
               "name": "World map: rooms from his levels, grouped into areas",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.3",
               "name": "Doors: Exit 'leads to' another room",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.4",
               "name": "Start room and opening (hero lies down 3 s, then gets up)",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.5",
               "name": "Title screen: The Boss Rooms + his cover",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.6",
               "name": "Save at beds (on the device), Continue / New game",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.7",
               "name": "Build & Play: whole game from the title screen",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.8",
-              "name": "Publish: numbered build with its own link to share",
-              "status": "building"
+              "name": "Publish: numbered build with its own link to share (Claude puts it online)",
+              "status": "done",
+              "done": "2026-12-05"
             },
             {
               "id": "E1.9",
               "name": "What's new in build 0.x (changelog Jayden sees)",
-              "status": "building"
+              "status": "done",
+              "done": "2026-12-05"
             }
-          ]
+          ],
+          "done": "2026-12-05"
         },
         {
           "id": "E2",

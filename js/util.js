@@ -56,7 +56,11 @@ window.GS = window.GS || {};
     trash: 'M4 7h16 M10 11v6 M14 11v6 M6 7l1 13h10l1-13 M9 7V4h6v3',
     pen: 'M4 20h4L19 9l-4-4L4 16z M13 7l4 4',
     move: 'M12 3v18 M3 12h18 M9 6l3-3 3 3 M9 18l3 3 3-3 M6 9l-3 3 3 3 M18 9l3 3-3 3',
-    resize: 'M4 9V4h5 M20 15v5h-5 M4 4l7 7 M20 20l-7-7'
+    resize: 'M4 9V4h5 M20 15v5h-5 M4 4l7 7 M20 20l-7-7',
+    up: 'M6 15l6-6 6 6',
+    down: 'M6 9l6 6 6-6',
+    boss: 'M4 9l3 3 5-7 5 7 3-3-2 10H6z M9 16h6',
+    coins: 'M4 7c0-1.7 3-3 6.5-3S17 5.3 17 7s-3 3-6.5 3S4 8.7 4 7z M4 7v4c0 1.7 3 3 6.5 3 M17 7v2 M8 15c0-1.7 3-3 6-3s6 1.3 6 3-3 3-6 3-6-1.3-6-3z M8 15v3c0 1.7 3 3 6 3s6-1.3 6-3v-3'
   };
   GS.icon = function icon(name, size) {
     var s = document.createElementNS(NS, 'svg');

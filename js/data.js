@@ -121,6 +121,78 @@
       };
     },
 
+    // Phase 4 helpers. ans(id) = parsed value of the locked answer, else the latest draft, else {}.
+    ans: function (id) { var r = D.lockedRow(id) || D.latest(id); return r ? D.parse(r.value) : {}; },
+    choiceLabel: function (id) {
+      var v = D.ans(id), q = D.qById[id];
+      if (v.choice === 'own') return String(v.own || '').trim();
+      var op = q && q.options ? q.options.filter(function (o) { return o.id === v.choice; })[0] : null;
+      return op ? op.label : '';
+    },
+    // Boss cards: latest row per boss:<uid>, deleted ones hidden. Oldest first, so the order stays put.
+    bossRows: function () {
+      var seen = {}, order = [];
+      D.rows('answers').forEach(function (r) {
+        var k = String(r.questionId);
+        if (k.indexOf('boss:') !== 0) return;
+        if (!seen[k]) order.push(k);
+        seen[k] = r;
+      });
+      return order.map(function (k) {
+        var r = seen[k], v = D.parse(r.value);
+        return { id: k, uid: k.slice(5), status: r.status, ts: r.ts, deleted: !!v.deleted, data: GS_BOSS.clean(v) };
+      });
+    },
+    bosses: function () { return D.bossRows().filter(function (b) { return !b.deleted; }); },
+    boss: function (uid) { return D.bosses().filter(function (b) { return b.uid === uid; })[0] || null; },
+    lockedBosses: function () {
+      var seen = {}, order = [];
+      D.rows('answers').forEach(function (r) {
+        var k = String(r.questionId);
+        if (k.indexOf('boss:') !== 0) return;
+        if (!seen[k]) order.push(k);
+        if (r.status === 'locked') seen[k] = r;
+      });
+      var deleted = {};
+      D.bossRows().forEach(function (b) { if (b.deleted) deleted[b.id] = true; });
+      return order.filter(function (k) { return seen[k] && !deleted[k]; }).map(function (k) { return GS_BOSS.clean(D.parse(seen[k].value)); });
+    },
+    bossAnswers: function () {
+      var arena = D.ans('boss1-arena').sketchId || '';
+      return {
+        boss1Name: D.ans('boss1-name').text || '', boss1Phases: D.ans('boss1-phases'),
+        boss1Arena: arena && D.sketch(arena) ? arena : '', boss1Reward: D.choiceLabel('boss1-reward'),
+        boss2Attacks: D.ans('boss2-attacks').items || []
+      };
+    },
+    bossRuleOpts: function () {
+      var t = (D.tuningCurrent() || { values: D.defaultTuning() }).values;
+      var aw = D.ans('ant-warning').parts || [];
+      var antAns = parseFloat(String(aw[1] || '').replace(',', '.'));
+      var fair = D.ans('boss1-fair').parts || [];
+      return {
+        startHealth: t.startHealth, attackCooldown: t.attackCooldown,
+        antTell: antAns > 0 ? antAns : t.antTell,
+        fair: String(fair[0] || '').trim(),
+        attackRule: String((D.ans('boss1-attacks').items || [])[0] || '').trim()
+      };
+    },
+    // Economy: {data, status, ts} of economy:current, or null
+    economy: function (slot) {
+      var r = D.latest('economy:' + (slot || 'current'));
+      return r ? { data: GS_ECON.clean(D.parse(r.value)), status: r.status, ts: r.ts, label: D.parse(r.value).label || '' } : null;
+    },
+    lockedEconomy: function () { var r = D.lockedRow('economy:current'); return r ? GS_ECON.clean(D.parse(r.value)) : null; },
+    economyAnswers: function () {
+      var hub = D.ans('hub-revisit').choice || D.ans('hub-place').choice || '';
+      return {
+        sources: D.ans('nult-sources').items || [], tutLength: (function (v) { return v.choice === 'own' ? String(v.own || '').match(/[\d.]+/) || '' : v.choice || ''; })(D.ans('tut-length')), hub: hub,
+        healthPrice: (D.ans('health-price').parts || [])[0] || '', shopItems: D.ans('shop-items').items || [],
+        death: D.ans('death-revisit')
+      };
+    },
+    healthPlanMinutes: function () { var n = parseFloat(String((D.ans('health-price').parts || [])[1] || '').replace(',', '.')); return n > 0 ? n : 0; },
+
     notesFor: function (id) { return D.rows('notes').filter(function (r) { return r.targetId === id; }); },
 
     requests: function () {

@@ -104,6 +104,7 @@
     tiles.appendChild(tile('#/sketchbook', 'sketch', 'Sketchbook', sk ? sk + (sk === 1 ? ' drawing' : ' drawings') : 'Nothing drawn yet'));
     tiles.appendChild(tile('#/requests', 'request', 'Dev requests', open ? open + ' open' : 'No open requests'));
     tiles.appendChild(tile('#/milestones', 'milestone', 'Milestones', done.size + ' of ' + D.milestones.length + ' done'));
+    tiles.appendChild(tile('#/roadmap', 'roadmap', 'Roadmap', 'What is built, and what comes next'));
     tiles.appendChild(D.unlocked('M1') ? tile('#/tuning', 'tune', 'Tuning', 'Move the numbers, feel the change') : lockedTile('Tuning', 'M1'));
     tiles.appendChild(D.unlocked('M1') ? tile('#/play', 'play', 'Play', 'Test your guess in the test room') : lockedTile('Play', 'M1'));
     var lvN = D.unlocked('M2') ? D.levels().length : 0;

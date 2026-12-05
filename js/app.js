@@ -106,6 +106,7 @@
       } }));
       c.appendChild(copyMsg);
     }
+    c.appendChild(el('a', { class: 'btn', href: '#/roadmap', text: 'Roadmap', onclick: function () { dlg.close(); } }));
     c.appendChild(el('button', { class: 'btn', type: 'button', text: 'Refresh from the sheet', onclick: function () { dlg.close(); api.flush().then(function () { return api.load(); }).then(route); } }));
     if (api.mock) c.appendChild(el('button', { class: 'btn ghost', type: 'button', text: 'Reset test data', onclick: function () { api.resetMock(); location.reload(); } }));
     dlg = GS.dialog('Menu', c);
@@ -145,6 +146,7 @@
       else if (p[0] === 'bosses') r = S.bosses(ctx);
       else if (p[0] === 'economy') r = S.economy(ctx);
       else if (p[0] === 'milestones') r = S.milestones(ctx);
+      else if (p[0] === 'roadmap') r = S.roadmap(ctx);
       else r = { node: el('div', { class: 'page' }, el('h1', { text: 'That page is not in the Studio' }), el('a', { class: 'btn', href: '#/', text: 'Back home' })) };
     } catch (e) {
       console.error(e);
@@ -168,7 +170,7 @@
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
       if (document.querySelector('dialog[open]')) return;
       var p = parse();
-      if (p[0] === 'q' || p[0] === 'tuning' || p[0] === 'afterplay' || p[0] === 'play' || (p[0] === 'requests' && p[1]) || p[0] === 'sketchbook' || (p[0] === 'levels' && p[1]) || p[0] === 'bosses' || p[0] === 'economy') return;
+      if (p[0] === 'q' || p[0] === 'tuning' || p[0] === 'afterplay' || p[0] === 'play' || (p[0] === 'requests' && p[1]) || p[0] === 'sketchbook' || (p[0] === 'levels' && p[1]) || p[0] === 'bosses' || p[0] === 'economy' || p[0] === 'roadmap') return;
       route();
     }, 300);
   }

@@ -7,7 +7,7 @@
 <title>Test room</title>
 <script>
 // Bump BUILD on every release (keep it the same as in ../index.html).
-window.GS_BUILD = "6";
+window.GS_BUILD = "9";
 document.write('<link rel="stylesheet" href="game.css?v=' + GS_BUILD + '">');
 </script>
 </head>
@@ -18,6 +18,7 @@ document.write('<link rel="stylesheet" href="game.css?v=' + GS_BUILD + '">');
   <button type="button" id="btn-back">Back to Studio</button>
   <button type="button" id="btn-done">Done playing</button>
   <button type="button" id="btn-sound" aria-pressed="false">Sound on</button>
+  <button type="button" id="btn-pause" hidden>Pause</button>
 </div>
 
 <div id="touch" hidden>
@@ -58,11 +59,42 @@ document.write('<link rel="stylesheet" href="game.css?v=' + GS_BUILD + '">');
 </div>
 <div class="overlay" id="lv-err" hidden>
   <div class="panel">
-    <h1>The level can't open</h1>
+    <h1 id="lv-err-title">The level can't open</h1>
     <p id="lv-err-msg"></p>
     <button type="button" class="pbtn seal" id="lv-err-back">Back to the Level editor</button>
   </div>
 </div>
+<div class="overlay title-screen" id="title" hidden>
+  <span class="test-build" id="title-test" hidden>Test build</span>
+  <div class="panel title-panel">
+    <img id="title-cover" alt="" hidden>
+    <h1 id="title-name"></h1>
+    <div class="panel-btns" id="title-btns">
+      <button type="button" class="pbtn seal" id="title-new">New game</button>
+      <button type="button" class="pbtn" id="title-continue" hidden>Continue</button>
+    </div>
+    <div id="title-confirm" hidden>
+      <p>Start a new game? Your saved game is lost.</p>
+      <div class="panel-btns">
+        <button type="button" class="pbtn seal" id="title-new-yes">Start over</button>
+        <button type="button" class="pbtn" id="title-new-no">Keep my save</button>
+      </div>
+    </div>
+    <p class="whatsnew" id="title-whatsnew" hidden></p>
+  </div>
+</div>
+<div class="overlay" id="pause" hidden>
+  <div class="panel">
+    <h1>Paused</h1>
+    <div class="pause-btns">
+      <button type="button" class="pbtn seal" id="p-resume">Resume</button>
+      <button type="button" class="pbtn" id="p-restart">Restart from last bed</button>
+      <button type="button" class="pbtn" id="p-title">Back to title</button>
+      <button type="button" class="pbtn" id="p-studio" hidden>Back to Studio</button>
+    </div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite" hidden></div>
 <div class="overlay" id="err" hidden>
   <div class="panel">
     <h1>The game stopped</h1>
@@ -75,7 +107,7 @@ document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.
 </script>
 <script>
 (function () {
-  var files = ['../js/tuning-defs.js', 'level.js', 'audio.js', 'controls.js', 'game.js'];
+  var files = ['../js/tuning-defs.js', '../js/world-model.js', 'level.js', 'gamemode.js', 'audio.js', 'controls.js', 'game.js'];
   files.forEach(function (f) { document.write('<script src="' + f + '?v=' + GS_BUILD + '"><\/script>'); });
 })();
 </script>

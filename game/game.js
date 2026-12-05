@@ -3,15 +3,23 @@
   var W = 960, H = 540, FLOOR = 480, TILE = GS_TUNING.TILE;
   var PAPER = 0xE8E1CC, INK = 0x1B1D2A, SEAL = 0xCF3A22, WHITE = 0xFFFFFF;
   var BASE_G = 1800;          // gravity at floatiness 1.0 (px/s^2)
-  var LANE_PAD = window.GSLevel ? 0 : 20, LANE_CLAMP = window.GSLevel ? 0 : 25; // level ants never step off their ground
+  // Game mode (E1): ?game=1 (test play) or the public player (/play/). The rooms come from a build snapshot.
+  var IS_GAME = !!window.GS_PLAYER || new URLSearchParams(location.search).get('game') === '1';
+  var GAME = null;            // set in boot() from window.GSGame
+  var LANE_PAD = window.GSLevel || IS_GAME ? 0 : 20, LANE_CLAMP = window.GSLevel || IS_GAME ? 0 : 25; // level ants never step off their ground
   var COYOTE = 0.1, BUFFER = 0.1, JUMP_CUT = 0.4;
   var FONT = 'Atkinson Hyperlegible, system-ui, sans-serif';
 
   // ---- level mode (Phase 3): ?level=1 builds the world from the Studio's level instead of the test room ----
-  var LVL = window.GSLevel && !window.GSLevel.error ? window.GSLevel : null;
+  // In game mode LVL is the room the hero is in; it changes when he walks through a linked door.
   var LT = 32;                      // level tile size in px
-  var JT = LVL ? LT : TILE;         // jump and pogo heights count in these tiles
-  var WW = LVL ? LVL.w * LT : W, WH = LVL ? LVL.h * LT : H;
+  var LVL = null, JT = TILE, WW = W, WH = H;
+  function setRoom(lv) {
+    LVL = lv || null;
+    JT = LVL ? LT : TILE;           // jump and pogo heights count in these tiles
+    WW = LVL ? LVL.w * LT : W; WH = LVL ? LVL.h * LT : H;
+  }
+  setRoom(window.GSLevel && !window.GSLevel.error ? window.GSLevel : null);
   function lvAt(c, r) {
     if (!LVL || c < 0 || c >= LVL.w) return '#';
     if (r < 0) return '.';
@@ -45,7 +53,7 @@
 
   function el(id) { return document.getElementById(id); }
   function showError(msg) {
-    el('err-msg').textContent = 'Something broke in the game: ' + msg + '. Go back to the Studio and tell Dad.';
+    el('err-msg').textContent = 'Something broke in the game: ' + msg + (window.GS_PLAYER ? '. Reload the page to try again.' : '. Go back to the Studio and tell Dad.');
     el('err').hidden = false;
   }
   window.addEventListener('error', function (e) { showError(e.message || 'unknown error'); });
@@ -62,24 +70,105 @@
   var lvUid = window.GSLevel && window.GSLevel.uid ? window.GSLevel.uid : '';
   var BACK_HASH = window.GSLevel ? (lvUid ? '#/levels/' + lvUid : '#/levels') : '#/play';
   var DONE_HASH = window.GSLevel ? (lvUid ? '#/afterplay/level/' + lvUid : '#/levels') : '#/afterplay';
-  el('btn-back').addEventListener('click', function () { leave(BACK_HASH); });
-  el('btn-done').addEventListener('click', function () { leave(DONE_HASH); });
-  if (window.GSLevel) {
-    el('lv-err-back').addEventListener('click', function () { leave(BACK_HASH); });
-    el('lv-finish').addEventListener('click', function () { leave(DONE_HASH); });
-  }
+  function on(id, fn) { var n = el(id); if (n) n.addEventListener('click', fn); }
+  if (IS_GAME) BACK_HASH = '#/build';
+  on('btn-back', function () { leave(BACK_HASH); });
+  on('btn-done', function () { leave(DONE_HASH); });
+  if (window.GSLevel || IS_GAME) on('lv-err-back', function () { leave(BACK_HASH); });
+  if (window.GSLevel) on('lv-finish', function () { leave(DONE_HASH); });
   var soundBtn = el('btn-sound');
   function paintSound() { var m = GSAudio.isMuted(); soundBtn.textContent = m ? 'Sound off' : 'Sound on'; soundBtn.setAttribute('aria-pressed', m ? 'true' : 'false'); }
   soundBtn.addEventListener('click', function () { GSAudio.setMuted(!GSAudio.isMuted()); GSAudio.unlock(); paintSound(); });
   paintSound();
+
+  // ---- game mode: title screen, pause menu, toast, switching rooms ----
+  var SCENE = null, INIT_DATA = null, paused = false, gameStats = { room: '', doors: 0 };
+  function readSave() {
+    try {
+      var s = JSON.parse(localStorage.getItem(GAME.saveKey));
+      return s && s.room && s.bed && isFinite(s.bed.x) && isFinite(s.bed.y) ? s : null;
+    } catch (e) { return null; }
+  }
+  var toastTimer = null;
+  function toast(text) {
+    var t = el('toast');
+    if (!t) return;
+    t.textContent = text; t.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  function goRoom(uid, data) {
+    setRoom(GAME.rooms[uid]);
+    SCENE.scene.restart(data);
+  }
+  function showTitle() {
+    paused = false;
+    if (SCENE) SCENE.running = false;
+    el('pause').hidden = true; el('btn-pause').hidden = true;
+    el('title-confirm').hidden = true; el('title-btns').hidden = false;
+    el('title-continue').hidden = !readSave();
+    el('title').hidden = false;
+  }
+  function beginPlay(uid, data) {
+    GSAudio.unlock();
+    el('title').hidden = true; el('btn-pause').hidden = false;
+    paused = false;
+    try { window.focus(); } catch (e) {}
+    goRoom(uid, data);
+  }
+  function newGame() {
+    try { localStorage.removeItem(GAME.saveKey); } catch (e) {}
+    beginPlay(GAME.startUid, { start: true, run: true, lie: GAME.lie, fade: true });
+  }
+  function setupGameUI() {
+    el('btn-back').hidden = true; el('btn-done').hidden = true;
+    el('title-name').textContent = GAME.title;
+    el('title-test').hidden = !GAME.test;
+    var img = el('title-cover');
+    if (GAME.coverUrl) {
+      img.addEventListener('error', function () { img.hidden = true; });
+      img.src = GAME.coverUrl; img.hidden = false;
+    }
+    var wn = el('title-whatsnew');
+    if (GAME.notes && !GAME.test) { wn.textContent = "What's new in " + GAME.version + ': ' + GAME.notes; wn.hidden = false; }
+    on('title-new', function () { if (readSave()) { el('title-btns').hidden = true; el('title-confirm').hidden = false; } else newGame(); });
+    on('title-new-yes', newGame);
+    on('title-new-no', function () { el('title-confirm').hidden = true; el('title-btns').hidden = false; });
+    on('title-continue', function () {
+      var s = readSave();
+      if (!s || !GAME.rooms[s.room]) { toast('That save is from rooms that are not in this game. Start a new game.'); el('title-continue').hidden = true; return; }
+      beginPlay(s.room, { bed: s.bed, run: true, fade: true });
+    });
+    on('btn-pause', function () {
+      if (!SCENE || !el('title').hidden) return;
+      paused = true; SCENE.running = false;
+      el('p-studio').hidden = !GAME.test || !!window.GS_PLAYER;
+      el('pause').hidden = false;
+    });
+    on('p-resume', function () { el('pause').hidden = true; paused = false; if (SCENE) SCENE.running = true; });
+    on('p-restart', function () { el('pause').hidden = true; paused = false; if (SCENE) { SCENE.running = true; SCENE.restartFromBed(); } });
+    on('p-title', function () { el('pause').hidden = true; showTitle(); });
+    on('p-studio', function () { leave('#/build'); });
+    on('start-btn', function () {
+      // "Play from a room": no title screen, just tap to start (needed for iOS audio)
+      GSAudio.unlock(); el('start').hidden = true; el('btn-pause').hidden = false;
+      if (SCENE) SCENE.running = true;
+      try { window.focus(); } catch (e) {}
+    });
+  }
 
   // ======================================================
   function Main() { Phaser.Scene.call(this, { key: 'main' }); }
   Main.prototype = Object.create(Phaser.Scene.prototype);
   Main.prototype.constructor = Main;
 
-  Main.prototype.create = function () {
+  Main.prototype.create = function (data) {
     var self = this;
+    data = data && Object.keys(data).length ? data : (INIT_DATA || {});
+    INIT_DATA = null;
+    // the scene object lives on across restarts (game mode changes rooms that way): clear per-room state
+    this.spawn = null; this.spikeLock = false; this.complete = false; this.transit = false;
+    this.ignoreExit = null; this.lyingUntil = 0; this.wasLying = false;
     this.t = 0;
     this.running = false;
     this.freeze = 0;
@@ -94,7 +183,7 @@
     this.physics.world.setBoundsCollision(true, true, false, false);
     this.physics.world.pause();
 
-    this.makeTextures();
+    if (!this.textures.exists('hero')) this.makeTextures();
     if (LVL) this.buildLevel(); else this.buildRoom();
     this.buildHero();
     this.buildAnts();
@@ -109,6 +198,7 @@
       cam.startFollow(this.hero, false, 0.12, 0.12);
       cam.setDeadzone(180, 120);
       this.levelT0 = 0; this.levelDeaths = 0; this.complete = false;
+      if (GAME) { this.setupGame(data); return; }
       document.title = LVL.name;
       document.querySelector('#start h1').textContent = LVL.name;
       el('lv-again').addEventListener('click', function () { self.restartLevel(); });
@@ -254,7 +344,9 @@
           dg.fillRect(px + 3, py - LT + 10, LT - 6, 2 * LT - 10); dg.strokeRect(px + 3, py - LT + 10, LT - 6, 2 * LT - 10);
           dg.fillStyle(INK, 1); dg.fillCircle(px + LT - 10, py + 10, 2.5);
           this.add.text(px + LT / 2, py - LT, 'EXIT', { fontFamily: FONT, fontSize: '12px', color: '#CF3A22', fontStyle: 'bold' }).setOrigin(0.5, 1).setDepth(2);
-          this.exitRects.push(new Phaser.Geom.Rectangle(px + 4, py - LT + 10, LT - 8, 2 * LT - 10));
+          var er = new Phaser.Geom.Rectangle(px + 4, py - LT + 10, LT - 8, 2 * LT - 10);
+          er.key = c + ',' + r; // "col,row", as the World map stores links
+          this.exitRects.push(er);
         } else if (t === 'S' && !this.spawn) {
           this.spawn = { x: px + LT / 2, y: py + LT - 22 };
         } else if (t === 'a') {
@@ -269,6 +361,13 @@
           this.antSpots.push({ x: px + LT / 2, y: (land + 1) * LT, minX: cl * LT + LT / 2, maxX: cr * LT + LT / 2 });
         }
       }
+    }
+    if (!this.spawn) {
+      // game mode rooms may have no Start: stand at the first bed, else just inside the first exit
+      var b0 = this.beds[0], e0 = this.exitRects[0];
+      if (b0) this.spawn = { x: b0.x, y: b0.y - 22 };
+      else if (e0) { var ec = parseInt(e0.key, 10), er0 = parseInt(e0.key.split(',')[1], 10), dir = ec < w / 2 ? 1 : -1; this.spawn = { x: (ec + dir) * LT + LT / 2, y: er0 * LT + LT - 22 }; }
+      else this.spawn = { x: LT * 1.5, y: LT };
     }
     this.respawn = { x: this.spawn.x, y: this.spawn.y };
   };
@@ -410,6 +509,8 @@
     this.cameras.main.fadeOut(380, 27, 29, 42);
     this.time.delayedCall(520, function () {
       self.hp = self.maxHp;
+      if (GAME && self.respawnElsewhere()) return; // the saved bed is in another room
+      if (GAME) self.respawn = self.gameRespawnPoint();
       self.placeHero(self.respawn.x, self.respawn.y);
       self.ants.forEach(function (a) { self.resetAnt(a); });
       self.invUntil = self.t + 1;
@@ -527,9 +628,14 @@
         if (Phaser.Geom.Intersects.RectangleToRectangle(hr, this.spikeRects[i])) { this.hitSpikes(this.spikeRects[i].centerX); return; }
       }
     }
+    var touched = null;
     for (var j = 0; j < this.exitRects.length; j++) {
-      if (Phaser.Geom.Intersects.RectangleToRectangle(hr, this.exitRects[j])) { this.levelComplete(); return; }
+      if (Phaser.Geom.Intersects.RectangleToRectangle(hr, this.exitRects[j])) { touched = this.exitRects[j].key; break; }
     }
+    if (!GAME) { if (touched) this.levelComplete(); return; }
+    // game mode: the door he arrived through (or an unlinked one) is ignored until he steps off it
+    if (this.ignoreExit && touched !== this.ignoreExit) this.ignoreExit = null;
+    if (touched && touched !== this.ignoreExit) this.gameDoor(touched);
   };
 
   // Spikes: lose 1 health, a short knockback, then back to the last safe ground.
@@ -589,6 +695,94 @@
     this.running = true;
   };
 
+  // ---------- game mode (E1): rooms, doors, beds that save ----------
+  // data: {start:true} at the Start tile, {exit:key} one tile inside that door, {bed:{x,y}} at a bed;
+  // plus run (play at once), lie (seconds lying down), hp/silk (carried from the last room), fade.
+  Main.prototype.setupGame = function (data) {
+    var h, x = this.spawn.x, y = this.spawn.y, face = 1;
+    SCENE = this;
+    document.title = GAME.title;
+    if (data.exit) {
+      var inn = GS_WORLD.inward(LVL, data.exit);
+      if (inn) { x = inn.c * LT + LT / 2; y = inn.r * LT + LT - 22; face = inn.dir; }
+      this.ignoreExit = data.exit;
+    } else if (data.bed) { x = data.bed.x; y = data.bed.y - 22; }
+    this.placeHero(x, y);
+    this.facing = face;
+    this.respawn = this.gameRespawnPoint();
+    if (data.hp != null) this.hp = Math.max(1, Math.min(this.maxHp, data.hp));
+    if (data.silk != null) this.silk = data.silk;
+    if (data.lie > 0) this.lyingUntil = data.lie;
+    this.paintHud();
+    h = this.hero;
+    this.cameras.main.centerOn(h.x, h.y);
+    this.syncVisuals();
+    if (data.fade) this.cameras.main.fadeIn(260, 27, 29, 42);
+    this.running = !!data.run && !paused;
+    gameStats.room = LVL.uid;
+  };
+
+  Main.prototype.gameDoor = function (key) {
+    var to = null;
+    for (var i = 0; i < GAME.links.length; i++) {
+      var l = GAME.links[i];
+      if (!l || !l.a || !l.b) continue;
+      if (l.a.room === LVL.uid && l.a.exit === key) to = l.b;
+      else if (l.b.room === LVL.uid && l.b.exit === key) to = l.a;
+      if (to) break;
+    }
+    if (!to || !GAME.rooms[to.room]) { this.ignoreExit = key; toast("This door doesn't lead anywhere yet"); return; }
+    if (this.transit) return;
+    this.transit = true;
+    var self = this, carry = { exit: to.exit, hp: this.hp, silk: this.silk, run: true, fade: true };
+    this.hero.body.setVelocity(0, 0);
+    this.running = false;
+    this.cameras.main.fadeOut(220, 27, 29, 42);
+    this.time.delayedCall(240, function () { gameStats.doors++; goRoom(to.room, carry); });
+  };
+
+  // Bed saves: {room, bed} on this device. Only writes when the place changes.
+  Main.prototype.saveAt = function (bed) {
+    var s = readSave();
+    if (s && s.room === LVL.uid && Math.abs(s.bed.x - bed.x) < 1 && Math.abs(s.bed.y - bed.y) < 1) return;
+    try {
+      localStorage.setItem(GAME.saveKey, JSON.stringify({ room: LVL.uid, bed: { x: bed.x, y: bed.y }, ts: new Date().toISOString() }));
+      this.hint('Game saved');
+    } catch (e) { toast("This device won't keep the save (storage is full or private browsing)."); }
+  };
+
+  // Where death sends him in this room: the saved bed if it is here, else the room's own start spot.
+  Main.prototype.gameRespawnPoint = function () {
+    var s = readSave();
+    if (s && s.room === LVL.uid) return { x: s.bed.x, y: s.bed.y - 22 };
+    return { x: this.spawn.x, y: this.spawn.y };
+  };
+
+  // Death or "Restart from last bed": the saved bed, else the start room. Returns true when that means another room.
+  Main.prototype.respawnElsewhere = function (extra) {
+    var s = readSave(), data = Object.assign({ run: true, fade: true }, extra || {});
+    if (s && GAME.rooms[s.room]) {
+      if (s.room === LVL.uid) return false;
+      goRoom(s.room, Object.assign(data, { bed: s.bed }));
+      return true;
+    }
+    if (GAME.homeUid === LVL.uid) return false;
+    goRoom(GAME.homeUid, Object.assign(data, { start: true }));
+    return true;
+  };
+
+  Main.prototype.restartFromBed = function () {
+    this.hp = this.maxHp; this.dead = false; this.hero.body.enable = true;
+    if (this.respawnElsewhere()) return;
+    this.respawn = this.gameRespawnPoint();
+    this.placeHero(this.respawn.x, this.respawn.y);
+    var self = this;
+    this.ants.forEach(function (a) { self.resetAnt(a); });
+    this.invUntil = this.t + 1;
+    this.paintHud();
+    this.cameras.main.centerOn(this.hero.x, this.hero.y);
+  };
+
   // ---------- update ----------
   Main.prototype.update = function (time, delta) {
     try { this.step(Math.min(delta, 50) / 1000, delta / 1000); }
@@ -622,7 +816,8 @@
         }
       }
       this.wasGround = onGround;
-      var control = t >= this.stunUntil && !this.healing && !this.resting;
+      var lying = t < this.lyingUntil;
+      var control = t >= this.stunUntil && !this.healing && !this.resting && !lying;
       var floaty = TU.floatiness;
 
       // gravity: a little heavier on the way down so landings feel snappy
@@ -632,12 +827,12 @@
 
       // horizontal
       var dir = (c.right ? 1 : 0) - (c.left ? 1 : 0);
-      if (this.healing || this.resting) { b.setVelocityX(0); }
+      if (this.healing || this.resting || lying) { b.setVelocityX(0); }
       else if (t < this.stunUntil) { if (onGround) b.setVelocityX(b.velocity.x * (1 - Math.min(1, 6 * dt))); }
       else {
         var air = onGround ? 1 : TU.airControl / 100;
         var vx = b.velocity.x;
-        if (dir !== 0) {
+        if (dir !== 0 && !lying) {
           var target = dir * TU.runSpeed, acc = 4200 * air * dt;
           vx = vx < target ? Math.min(target, vx + acc) : Math.max(target, vx - acc);
           this.facing = dir;
@@ -715,6 +910,7 @@
         if (Math.abs(h.x - bd.x) <= 34 && (!LVL || Math.abs((h.y + 22) - bd.y) < 8)) { bed = bd; break; }
       }
       if (LVL && bed && onGround) this.respawn = { x: bed.x, y: bed.y - 22 }; // touching a bed sets the respawn point
+      if (GAME && bed && onGround) this.saveAt(bed);
       var atBed = onGround && !this.healing && !!bed;
       if (bed && LVL) this.restPrompt.setPosition(bed.x, bed.y - 58);
       var canRest = atBed && !this.resting && t - this.lastHurtAt >= 1;
@@ -806,6 +1002,15 @@
     // blink while safe after a hit
     var inv = t < this.invUntil;
     this.heroVis.setAlpha(this.resting ? 0.55 : inv ? (Math.floor(t * 12) % 2 ? 0.35 : 1) : 1);
+    // opening: the hero lies on the ground, then stands up
+    var lying = t < this.lyingUntil;
+    if (lying) {
+      this.heroVis.setAngle(this.facing < 0 ? 90 : -90).setScale(1, 1).setPosition(h.x, h.y + 22 - 18);
+      this.zz.setPosition(h.x + 16, h.y - 10 - 4 * Math.sin(t * 4)).setVisible(true);
+    } else if (this.wasLying) {
+      this.heroVis.setAngle(0); this.zz.setVisible(false);
+    }
+    this.wasLying = lying;
     if (this.healing) this.healRing.setPosition(0, 0);
     for (var i = 0; i < this.ants.length; i++) {
       var a = this.ants[i];
@@ -839,6 +1044,9 @@
           ants: self.ants.map(function (a) { return { hp: a.hp, alive: a.alive, state: a.state, x: a.zone.x }; }),
           platforms: LVL ? [] : SOLIDS.filter(function (s) { return !s.floor; }),
           level: LVL ? { name: LVL.name, uid: LVL.uid, w: LVL.w, h: LVL.h, complete: !!self.complete, deaths: self.levelDeaths, time: self.t - self.levelT0, beds: self.beds.length, ants: self.ants.length, respawn: self.respawn, camX: self.cameras.main.scrollX } : null,
+          game: GAME ? { room: LVL ? LVL.uid : '', roomName: LVL ? LVL.name : '', lying: self.t < self.lyingUntil, facing: self.facing,
+            title: !el('title').hidden, paused: paused, save: readSave(), toast: el('toast').hidden ? '' : el('toast').textContent,
+            doors: gameStats.doors, transit: !!self.transit, ignoreExit: self.ignoreExit, test: GAME.test, version: GAME.version } : null,
           hurtBlink: self.t < self.invUntil, lastJumpRise: self.lastJumpRise || 0, t: self.t, fps: window.__gsGame ? window.__gsGame.loop.actualFps : 0
         };
       },
@@ -851,10 +1059,37 @@
   };
 
   // ---------- boot ----------
+  function boot() {
   if (window.GSLevel && window.GSLevel.error) {
     el('lv-err-msg').textContent = window.GSLevel.error;
     el('lv-err').hidden = false;
     return;
+  }
+  if (IS_GAME) {
+    GAME = window.GSGame;
+    if (!GAME || GAME.error) {
+      el('lv-err-title').textContent = "The game can't open";
+      el('lv-err-msg').textContent = GAME ? GAME.error : 'There is no game to play.';
+      var bb = el('lv-err-back');
+      if (bb) { bb.textContent = 'Back to Build & Play'; bb.hidden = !GAME || !GAME.test || !!window.GS_PLAYER; }
+      el('btn-back').hidden = true; el('btn-done').hidden = true;
+      el('lv-err').hidden = false;
+      return;
+    }
+    TU = GS_TUNING.clean(GAME.tuning, 0);
+    window.__gsTuning = TU;
+    setupGameUI();
+    if (GAME.roomParam) {
+      setRoom(GAME.rooms[GAME.roomParam]);
+      INIT_DATA = { start: true };
+      el('start').querySelector('h1').textContent = GAME.rooms[GAME.roomParam].name;
+      el('start-hyp').textContent = 'Test play from this room.';
+      el('start').hidden = false;
+    } else {
+      setRoom(GAME.rooms[GAME.startUid]);
+      INIT_DATA = { start: true };
+      showTitle();
+    }
   }
   try {
     var game = new Phaser.Game({
@@ -867,4 +1102,7 @@
     });
     window.__gsGame = game;
   } catch (e) { showError(e.message); }
+  }
+  // The public player fetches its build first, then calls GSStartGame().
+  if (window.GS_PLAYER) window.GSStartGame = boot; else boot();
 })();

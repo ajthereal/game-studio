@@ -45,3 +45,19 @@ html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden
 @media (prefers-color-scheme: dark) {
   html, body { background: #14151C; }
 }
+
+/* game mode (E1): title screen, pause menu, toast */
+#btn-pause { min-width: 88px; }
+.title-screen { background: #1B1D2A; color: #F7F1E1; z-index: 45; }
+.title-panel { max-width: 640px; display: grid; justify-items: center; gap: 14px; }
+.title-panel h1 { color: #F7F1E1; font-size: clamp(2rem, 9vh, 3.6rem); margin: 0; }
+#title-cover { height: min(34vh, 300px); width: auto; max-width: 70vw; object-fit: contain; background: #F7F1E1; border: 3px solid #F7F1E1; }
+.title-screen .pbtn { background: transparent; color: #F7F1E1; border-color: #F7F1E1; box-shadow: 4px 4px 0 #05060A; }
+.title-screen .pbtn.seal { background: var(--seal); border-color: #F7F1E1; }
+.title-screen p { font-weight: 400; }
+.whatsnew { font-size: .95rem !important; color: #CFCBBE; max-width: 34rem; margin: 6px 0 0 !important; }
+.test-build { position: absolute; left: 14px; top: 12px; padding: 2px 10px; font-size: .85rem; border: 2px dashed #E4523A; color: #F3A493; }
+.pause-btns { display: grid; gap: 12px; justify-items: stretch; min-width: 280px; }
+#toast { position: fixed; z-index: 30; left: 50%; top: 22%; transform: translateX(-50%); max-width: 80vw; padding: 12px 18px; text-align: center;
+  background: var(--card); color: var(--ink); border: 3px solid var(--ink); box-shadow: 4px 4px 0 var(--ink); font-size: 1.05rem; pointer-events: none; }
+#toast[hidden] { display: none; }

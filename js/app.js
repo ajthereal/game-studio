@@ -141,6 +141,9 @@
       else if (p[0] === 'afterplay') r = S.afterplay(ctx);
       else if (p[0] === 'levels' && p[1]) r = S.levelEdit(p[1], ctx);
       else if (p[0] === 'levels') r = S.levels(ctx);
+      else if (p[0] === 'bosses' && p[1]) r = S.boss(p[1], ctx);
+      else if (p[0] === 'bosses') r = S.bosses(ctx);
+      else if (p[0] === 'economy') r = S.economy(ctx);
       else if (p[0] === 'milestones') r = S.milestones(ctx);
       else r = { node: el('div', { class: 'page' }, el('h1', { text: 'That page is not in the Studio' }), el('a', { class: 'btn', href: '#/', text: 'Back home' })) };
     } catch (e) {
@@ -165,7 +168,7 @@
       if (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return;
       if (document.querySelector('dialog[open]')) return;
       var p = parse();
-      if (p[0] === 'q' || p[0] === 'tuning' || p[0] === 'afterplay' || p[0] === 'play' || (p[0] === 'requests' && p[1]) || p[0] === 'sketchbook' || (p[0] === 'levels' && p[1])) return;
+      if (p[0] === 'q' || p[0] === 'tuning' || p[0] === 'afterplay' || p[0] === 'play' || (p[0] === 'requests' && p[1]) || p[0] === 'sketchbook' || (p[0] === 'levels' && p[1]) || p[0] === 'bosses' || p[0] === 'economy') return;
       route();
     }, 300);
   }

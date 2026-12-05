@@ -6,7 +6,7 @@
   var REQ_STATUS = [
     ['new', 'New'], ['needs-info', 'Needs info'], ['planned', 'Planned'], ['built', 'Built'], ['not-now', 'Not now']
   ];
-  var DOC_ORDER = ['Mood', 'Title', 'Hero', 'World', 'Names', 'Rules', 'Structure', 'Game feel', 'Tutorial', 'Enemies', 'Boss 1', 'Economy', 'Vine forest', 'Boss 2', 'Playtesting', 'Launch', 'Story bits', 'Parked ideas'];
+  var DOC_ORDER = ['Mood', 'Title', 'Hero', 'World', 'Names', 'Rules', 'Structure', 'Game feel', 'Tutorial', 'Enemies', 'Boss 1', 'Economy', 'Vine forest', 'Boss 2', 'Bosses', 'Playtesting', 'Launch', 'Story bits', 'Parked ideas'];
 
   function isDad() { return GS.who === 'dad'; }
   function back(href, text) {
@@ -63,6 +63,8 @@
         card.appendChild(el('p', { class: 'note', text: 'Every question here is locked. Dad marks the milestone done when it is ready.' }));
         if (cur.id === 'M1') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/tuning', text: 'Play and tune' }));
         if (cur.id === 'M2') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/levels', text: 'Build a level' }));
+        if (cur.id === 'M3') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/bosses', text: 'Plan the bosses' }));
+        if (cur.id === 'M4') card.appendChild(el('a', { class: 'btn seal-btn big', href: '#/economy', text: 'Balance the economy' }));
         card.appendChild(el('a', { class: 'btn big', href: '#/milestones', text: 'See milestones' }));
       } else {
         card.appendChild(el('p', { class: 'note', text: 'The questions for this milestone are not written yet.' }));
@@ -106,7 +108,9 @@
     tiles.appendChild(D.unlocked('M1') ? tile('#/play', 'play', 'Play', 'Test your guess in the test room') : lockedTile('Play', 'M1'));
     var lvN = D.unlocked('M2') ? D.levels().length : 0;
     tiles.appendChild(D.unlocked('M2') ? tile('#/levels', 'level', 'Level editor', lvN ? lvN + (lvN === 1 ? ' level' : ' levels') : 'Build your first level') : lockedTile('Level editor', 'M2'));
-    [['Boss cards', 'M3'], ['Economy calculator', 'M4']].forEach(function (t) { tiles.appendChild(lockedTile(t[0], t[1])); });
+    var bN = D.unlocked('M3') ? D.bosses().length : 0;
+    tiles.appendChild(D.unlocked('M3') ? tile('#/bosses', 'boss', 'Boss cards', bN ? bN + (bN === 1 ? ' boss' : ' bosses') : 'Plan your first boss') : lockedTile('Boss cards', 'M3'));
+    tiles.appendChild(D.unlocked('M4') ? tile('#/economy', 'coins', 'Economy calculator', D.economy('current') ? 'Earn, spend, choose' : 'Start from your answers') : lockedTile('Economy calculator', 'M4'));
     root.appendChild(tiles);
 
     // Badges
@@ -284,6 +288,8 @@
     root.appendChild(h1(D.gameTitle(), 'The Game Doc. It writes itself from the answers you lock.'));
     var any = false;
     DOC_ORDER.forEach(function (sec) {
+      // Tool sections (Phase 4): built from locked boss cards and the locked economy.
+      if (sec === 'Bosses') { if (D.unlocked('M3')) root.appendChild(GS.bossDoc()); return; }
       var qs = D.questions.filter(function (q) { return q.docSection === sec; });
       if (!qs.length) return;
       var s = el('section', { class: 'doc-sec' }, el('h2', { text: sec }));
@@ -295,6 +301,7 @@
         else item.appendChild(el('p', { class: 'undecided', text: 'Not decided yet' }));
         s.appendChild(item);
       });
+      if (sec === 'Economy' && D.unlocked('M4')) s.appendChild(GS.econDoc());
       root.appendChild(s);
     });
     if (!any) root.appendChild(el('p', { class: 'muted', text: 'Nothing is locked yet. Lock an answer and it shows up here.' }));

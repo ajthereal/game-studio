@@ -193,6 +193,44 @@
     },
     healthPlanMinutes: function () { var n = parseFloat(String((D.ans('health-price').parts || [])[1] || '').replace(',', '.')); return n > 0 ? n : 0; },
 
+    // Mini-engine E1. world:current (latest row), or null before the first save.
+    worldRow: function () { var r = D.latest('world:current'); return r ? { data: GS_WORLD.clean(D.parse(r.value)), ts: r.ts } : null; },
+    // Levels keyed by uid, as the world model wants them.
+    levelMap: function () { var m = {}; D.levels().forEach(function (l) { m[l.uid] = l; }); return m; },
+    // Defaults for Game settings, from his answers.
+    settingsDefaults: function () {
+      var t = String(D.ans('final-title').text || '').trim() || String(D.ans('title').text || '').trim() || 'Untitled game';
+      var cover = D.ans('cover').sketchId || '';
+      return { title: t, coverSketchId: cover && D.sketch(cover) ? cover : '', openingLieSeconds: 3 };
+    },
+    gameSettings: function () {
+      var r = D.latest('game:settings');
+      var d = D.settingsDefaults();
+      if (!r) return { data: d, status: 'none', ts: '' };
+      var v = D.parse(r.value), s = Number(v.openingLieSeconds);
+      return { status: r.status, ts: r.ts, data: {
+        title: String(v.title || '').trim() || d.title,
+        coverSketchId: v.coverSketchId != null ? String(v.coverSketchId) : d.coverSketchId,
+        openingLieSeconds: isFinite(s) ? Math.max(0, Math.min(6, Math.round(s * 2) / 2)) : 3 } };
+    },
+    // Builds: latest build:<v> row per version, oldest first.
+    builds: function () {
+      var seen = {};
+      D.rows('answers').forEach(function (r) {
+        var k = String(r.questionId);
+        if (k.indexOf('build:') === 0) seen[k.slice(6)] = Object.assign({ ts: r.ts }, D.parse(r.value), { version: k.slice(6) });
+      });
+      return Object.keys(seen).sort(function (a, b) { return parseFloat(a) - parseFloat(b); }).map(function (v) { return seen[v]; });
+    },
+    buildParts: function (v) {
+      var parts = {};
+      D.rows('answers').forEach(function (r) {
+        var k = String(r.questionId), pre = 'buildpart:' + v + ':';
+        if (k.indexOf(pre) === 0) parts[k.slice(pre.length)] = String(r.value == null ? '' : r.value); // raw chunk, not JSON
+      });
+      return parts;
+    },
+
     notesFor: function (id) { return D.rows('notes').filter(function (r) { return r.targetId === id; }); },
 
     requests: function () {

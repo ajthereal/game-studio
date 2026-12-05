@@ -224,12 +224,16 @@
       pan.x = cx - mx * z; pan.y = cy - my * z;
       applyView();
     }
+    // Show all: the biggest zoom (up to 100 %) that fits every room, top-left aligned with a margin.
     function fit() {
       var us = onMap();
       if (!us.length) { pan = { x: 30, y: 30 }; return; }
-      var x0 = 1e9, y0 = 1e9;
-      us.forEach(function (u) { x0 = Math.min(x0, world.rooms[u].x); y0 = Math.min(y0, world.rooms[u].y); });
-      pan = { x: 40 - (x0 - 16) * z, y: 30 - (y0 - 40) * z };
+      var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+      us.forEach(function (u) { var r = cardRect(u); x0 = Math.min(x0, r.x - 16); y0 = Math.min(y0, r.y - 40); x1 = Math.max(x1, r.x + r.w + 16); y1 = Math.max(y1, r.y + r.h + 16); });
+      var vw = view.clientWidth - 60, vh = view.clientHeight - 50, best = 0;
+      for (var i = 0; i < ZOOMS.length && ZOOMS[i] <= 1; i++) if ((x1 - x0) * ZOOMS[i] <= vw && (y1 - y0) * ZOOMS[i] <= vh) best = i;
+      zi = best; z = ZOOMS[zi]; U.lsSet('gs-wm-zoom', String(zi));
+      pan = { x: 40 - x0 * z, y: 30 - y0 * z };
     }
     function toMap(clientX, clientY) {
       var r = view.getBoundingClientRect();
@@ -337,7 +341,8 @@
       }
       placeRoom(u, x, y);
       var r = cardRect(u);
-      if (r.x * z + pan.x > view.clientWidth - 40) { pan.x = view.clientWidth - (r.x + r.w + 30) * z; applyView(); }
+      if ((r.x + r.w) * z + pan.x > view.clientWidth - 20) { pan.x = view.clientWidth - (r.x + r.w + 30) * z; applyView(); }
+      if ((r.y + r.h) * z + pan.y > view.clientHeight - 20 || r.y * z + pan.y < 0) { pan.y = 40 - (r.y - 40) * z; applyView(); }
     }
 
     // ---- areas: add, rename, delete ----

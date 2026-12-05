@@ -163,7 +163,7 @@
   }
 
   var lastHash = location.hash;
-  window.addEventListener('hashchange', function () { lastHash = location.hash; route(); });
+  window.addEventListener('hashchange', function () { lastHash = location.hash; if (main) route(); }); // before the first load, boot routes
 
   // After background reloads, redraw read-only screens unless someone is typing.
   var redrawTimer = null;

@@ -162,6 +162,14 @@ In the `answers` tab, special questionIds (latest row per id wins; ignored by qu
 - Death (health 0): respawn at last bed (else Start), full health.
 - The test room (no `?level`) keeps working exactly as now.
 
+### Decisions made while building (Phase 3)
+- Routes: `#/levels` (list), `#/levels/<uid>` (editor), `#/play/level/<uid>`, `#/afterplay/level/<uid>`.
+- Playtests of a level store `levelId: "level:<uid>"` and `levelName`.
+- Rule 3 "reach about 4 tiles" means a jump crosses a gap about 4 tiles wide (lands up to 5 tiles from the edge tile). The hero counts as 2 tiles tall (needs headroom).
+- In level mode jump height and pogo bounce count in 32 px level tiles, so the Rule checker and the game agree. The test room keeps its 40 px tiles.
+- A locked level shows "Change this level" (like "Change my answer"); painting after that saves a draft. Rename and the trace sketch keep the current status.
+- Editor uses one finger to paint, two fingers to move around, plus a Move tool. Columns are numbered from 1.
+
 ### After this
 Boss cards (M3), economy calculator (M4).
 

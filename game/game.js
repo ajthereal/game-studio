@@ -3,8 +3,22 @@
   var W = 960, H = 540, FLOOR = 480, TILE = GS_TUNING.TILE;
   var PAPER = 0xE8E1CC, INK = 0x1B1D2A, SEAL = 0xCF3A22, WHITE = 0xFFFFFF;
   var BASE_G = 1800;          // gravity at floatiness 1.0 (px/s^2)
+  var LANE_PAD = window.GSLevel ? 0 : 20, LANE_CLAMP = window.GSLevel ? 0 : 25; // level ants never step off their ground
   var COYOTE = 0.1, BUFFER = 0.1, JUMP_CUT = 0.4;
   var FONT = 'Atkinson Hyperlegible, system-ui, sans-serif';
+
+  // ---- level mode (Phase 3): ?level=1 builds the world from the Studio's level instead of the test room ----
+  var LVL = window.GSLevel && !window.GSLevel.error ? window.GSLevel : null;
+  var LT = 32;                      // level tile size in px
+  var JT = LVL ? LT : TILE;         // jump and pogo heights count in these tiles
+  var WW = LVL ? LVL.w * LT : W, WH = LVL ? LVL.h * LT : H;
+  function lvAt(c, r) {
+    if (!LVL || c < 0 || c >= LVL.w) return '#';
+    if (r < 0) return '.';
+    if (r >= LVL.h) return '';
+    return LVL.rows[r].charAt(c);
+  }
+  function lvSupport(ch) { return ch === '#' || ch === '='; }
 
   // ---- tuning ----
   function readTuning() {
@@ -45,8 +59,15 @@
     } catch (e) {}
     location.href = '../' + q + hash;
   }
-  el('btn-back').addEventListener('click', function () { leave('#/play'); });
-  el('btn-done').addEventListener('click', function () { leave('#/afterplay'); });
+  var lvUid = window.GSLevel && window.GSLevel.uid ? window.GSLevel.uid : '';
+  var BACK_HASH = window.GSLevel ? (lvUid ? '#/levels/' + lvUid : '#/levels') : '#/play';
+  var DONE_HASH = window.GSLevel ? (lvUid ? '#/afterplay/level/' + lvUid : '#/levels') : '#/afterplay';
+  el('btn-back').addEventListener('click', function () { leave(BACK_HASH); });
+  el('btn-done').addEventListener('click', function () { leave(DONE_HASH); });
+  if (window.GSLevel) {
+    el('lv-err-back').addEventListener('click', function () { leave(BACK_HASH); });
+    el('lv-finish').addEventListener('click', function () { leave(DONE_HASH); });
+  }
   var soundBtn = el('btn-sound');
   function paintSound() { var m = GSAudio.isMuted(); soundBtn.textContent = m ? 'Sound off' : 'Sound on'; soundBtn.setAttribute('aria-pressed', m ? 'true' : 'false'); }
   soundBtn.addEventListener('click', function () { GSAudio.setMuted(!GSAudio.isMuted()); GSAudio.unlock(); paintSound(); });
@@ -69,19 +90,29 @@
     this.silk = 0;
     this.dead = false;
 
-    this.physics.world.setBounds(0, -400, W, H + 1200);
+    this.physics.world.setBounds(0, -400, WW, WH + 1200);
     this.physics.world.setBoundsCollision(true, true, false, false);
     this.physics.world.pause();
 
     this.makeTextures();
-    this.buildRoom();
+    if (LVL) this.buildLevel(); else this.buildRoom();
     this.buildHero();
     this.buildAnts();
     this.buildHud();
     this.exposeTestHooks();
 
     this.cameras.main.setBackgroundColor('#E8E1CC');
-    this.hintText = this.add.text(W / 2, 90, '', { fontFamily: FONT, fontSize: '18px', color: '#1B1D2A', fontStyle: 'bold' }).setOrigin(0.5).setDepth(120).setAlpha(0);
+    this.hintText = this.add.text(W / 2, 90, '', { fontFamily: FONT, fontSize: '18px', color: '#1B1D2A', fontStyle: 'bold' }).setOrigin(0.5).setDepth(120).setAlpha(0).setScrollFactor(0);
+    if (LVL) {
+      var cam = this.cameras.main;
+      cam.setBounds(0, 0, WW, WH);
+      cam.startFollow(this.hero, false, 0.12, 0.12);
+      cam.setDeadzone(180, 120);
+      this.levelT0 = 0; this.levelDeaths = 0; this.complete = false;
+      document.title = LVL.name;
+      document.querySelector('#start h1').textContent = LVL.name;
+      el('lv-again').addEventListener('click', function () { self.restartLevel(); });
+    }
 
     // Start gate: needed for iOS audio.
     var start = el('start');
@@ -158,8 +189,93 @@
     this.add.text(BED.x, BED.y - 38, 'bed', { fontFamily: FONT, fontSize: '12px', color: '#4B4D5A' }).setOrigin(0.5).setDepth(2);
   };
 
+  // Bed drawing, same shape as the test room bed. (x, y) = middle of the bed's feet line.
+  Main.prototype.drawBed = function (gfx, x, y) {
+    gfx.fillStyle(INK, 1); gfx.fillRect(x - 26, y - 14, 52, 14);
+    gfx.fillRect(x - 28, y - 26, 5, 26); gfx.fillRect(x + 23, y - 20, 5, 20);
+    gfx.fillStyle(SEAL, 1); gfx.fillRect(x - 20, y - 22, 30, 8);
+    gfx.fillStyle(PAPER, 1); gfx.fillRect(x + 12, y - 22, 8, 8);
+    this.add.text(x, y - 38, 'bed', { fontFamily: FONT, fontSize: '12px', color: '#4B4D5A' }).setOrigin(0.5).setDepth(2);
+  };
+
+  Main.prototype.buildLevel = function () {
+    var rows = LVL.rows, w = LVL.w, h = LVL.h;
+    var gfx = this.add.graphics().setDepth(0);
+    gfx.fillStyle(INK, 0.1);
+    for (var x = 14; x < WW; x += 28) for (var y = 14; y < WH; y += 28) gfx.fillCircle(x, y, 1.2);
+    this.solidGroup = this.physics.add.staticGroup();
+    var self = this;
+    function solid(x0, y0, ww, hh, oneWay) {
+      var r = self.add.rectangle(x0 + ww / 2, y0 + hh / 2, ww, hh, INK).setDepth(2);
+      if (oneWay) self.add.rectangle(x0 + ww / 2, y0 + 3, ww - 8, 2, PAPER).setDepth(3);
+      self.physics.add.existing(r, true);
+      if (oneWay) { r.body.checkCollision.down = false; r.body.checkCollision.left = false; r.body.checkCollision.right = false; }
+      self.solidGroup.add(r);
+    }
+    // ground: merge tiles into as few boxes as we can (rows first, then equal runs downwards)
+    var used = rows.map(function () { return []; });
+    for (var r = 0; r < h; r++) for (var c = 0; c < w; c++) {
+      if (rows[r].charAt(c) !== '#' || used[r][c]) continue;
+      var cw = 1; while (c + cw < w && rows[r].charAt(c + cw) === '#' && !used[r][c + cw]) cw++;
+      var ch = 1;
+      for (;;) {
+        var rr = r + ch; if (rr >= h) break;
+        var ok = true;
+        for (var k = c; k < c + cw; k++) if (rows[rr].charAt(k) !== '#' || used[rr][k]) { ok = false; break; }
+        if (!ok) break; ch++;
+      }
+      for (var a = r; a < r + ch; a++) for (var b = c; b < c + cw; b++) used[a][b] = true;
+      solid(c * LT, r * LT, cw * LT, ch * LT, false);
+    }
+    // platforms (one-way), spikes, beds, exits, start
+    this.spikeRects = []; this.exitRects = []; this.beds = []; this.antSpots = [];
+    var sg = this.add.graphics().setDepth(4);
+    for (r = 0; r < h; r++) {
+      for (c = 0; c < w; c++) {
+        var t = rows[r].charAt(c), px = c * LT, py = r * LT;
+        if (t === '=') {
+          var pw = 1; while (c + pw < w && rows[r].charAt(c + pw) === '=') pw++;
+          solid(px, py, pw * LT, 12, true);
+          c += pw - 1;
+        } else if (t === '^') {
+          sg.fillStyle(SEAL, 1); sg.lineStyle(2, INK, 1);
+          for (var i = 0; i < 2; i++) {
+            var pts = [{ x: px + i * 16 + 1, y: py + LT }, { x: px + i * 16 + 8, y: py + 12 }, { x: px + i * 16 + 15, y: py + LT }];
+            sg.fillPoints(pts, true); sg.strokePoints(pts, true);
+          }
+          this.spikeRects.push(new Phaser.Geom.Rectangle(px + 3, py + 14, LT - 6, LT - 14));
+        } else if (t === 'B') {
+          var bx = px + LT / 2, by = py + LT;
+          this.drawBed(this.add.graphics().setDepth(2), bx, by);
+          this.beds.push({ x: bx, y: by });
+        } else if (t === 'E') {
+          var dg = this.add.graphics().setDepth(2);
+          dg.fillStyle(SEAL, 1); dg.lineStyle(3, INK, 1);
+          dg.fillRect(px + 3, py - LT + 10, LT - 6, 2 * LT - 10); dg.strokeRect(px + 3, py - LT + 10, LT - 6, 2 * LT - 10);
+          dg.fillStyle(INK, 1); dg.fillCircle(px + LT - 10, py + 10, 2.5);
+          this.add.text(px + LT / 2, py - LT, 'EXIT', { fontFamily: FONT, fontSize: '12px', color: '#CF3A22', fontStyle: 'bold' }).setOrigin(0.5, 1).setDepth(2);
+          this.exitRects.push(new Phaser.Geom.Rectangle(px + 4, py - LT + 10, LT - 8, 2 * LT - 10));
+        } else if (t === 'S' && !this.spawn) {
+          this.spawn = { x: px + LT / 2, y: py + LT - 22 };
+        } else if (t === 'a') {
+          // the ant drops to the first thing it can stand on; no floor below = no ant
+          var land = -1;
+          for (var yy = r; yy < h; yy++) { var at = rows[yy].charAt(c); if (at === '#' || at === '^') break; if (lvSupport(lvAt(c, yy + 1))) { land = yy; break; } }
+          if (land < 0) continue;
+          var okCell = function (cc) { var ct = lvAt(cc, land); return ct !== '#' && ct !== '^' && lvSupport(lvAt(cc, land + 1)); };
+          var cl = c, cr = c;
+          while (okCell(cl - 1)) cl--;
+          while (okCell(cr + 1)) cr++;
+          this.antSpots.push({ x: px + LT / 2, y: (land + 1) * LT, minX: cl * LT + LT / 2, maxX: cr * LT + LT / 2 });
+        }
+      }
+    }
+    this.respawn = { x: this.spawn.x, y: this.spawn.y };
+  };
+
   Main.prototype.buildHero = function () {
-    var z = this.add.zone(BED.x + 50, FLOOR - 24, 22, 44);
+    if (!LVL) { this.spawn = { x: BED.x + 50, y: FLOOR - 24 }; this.beds = [BED]; this.respawn = this.spawn; }
+    var z = this.add.zone(this.spawn.x, this.spawn.y, 22, 44);
     this.physics.add.existing(z);
     var b = z.body;
     b.setMaxVelocity(1600, 1600);
@@ -177,14 +293,15 @@
     this.lastSafe = { x: z.x, y: z.y };
     this.healRing = this.add.graphics().setDepth(11);
     this.zz = this.add.text(0, 0, 'Zz', { fontFamily: FONT, fontSize: '20px', color: '#4B4D5A', fontStyle: 'bold' }).setDepth(12).setVisible(false);
-    this.restPrompt = this.add.text(BED.x, BED.y - 58, 'Up: Rest', { fontFamily: FONT, fontSize: '14px', color: '#1B1D2A', fontStyle: 'bold', backgroundColor: '#F4EFDF', padding: { x: 6, y: 3 } }).setOrigin(0.5).setDepth(12).setVisible(false);
+    this.restPrompt = this.add.text(this.beds.length ? this.beds[0].x : 0, this.beds.length ? this.beds[0].y - 58 : 0, 'Up: Rest', { fontFamily: FONT, fontSize: '14px', color: '#1B1D2A', fontStyle: 'bold', backgroundColor: '#F4EFDF', padding: { x: 6, y: 3 } }).setOrigin(0.5).setDepth(12).setVisible(false);
     this.wasGround = true;
   };
 
   Main.prototype.buildAnts = function () {
     this.ants = [];
-    ANT_SPOTS.forEach(function (s, i) {
-      var z = this.add.zone(s.x, FLOOR - 10, 30, 20);
+    (LVL ? this.antSpots : ANT_SPOTS).forEach(function (s, i) {
+      if (s.y == null) s.y = FLOOR;
+      var z = this.add.zone(s.x, s.y - 10, 30, 20);
       this.physics.add.existing(z);
       z.body.setMaxVelocity(1000, 1000);
       z.body.setGravityY(BASE_G);
@@ -198,10 +315,10 @@
 
   Main.prototype.buildHud = function () {
     this.hpGfx = [];
-    for (var i = 0; i < this.maxHp; i++) this.hpGfx.push(this.add.graphics().setDepth(100));
-    this.barGfx = this.add.graphics().setDepth(100);
-    this.barLabel = this.add.text(W - 20, 60, 'Aoe meter', { fontFamily: FONT, fontSize: '14px', color: '#1B1D2A', fontStyle: 'bold' }).setOrigin(1, 0).setDepth(100);
-    this.barCount = this.add.text(W - 20, 346, '', { fontFamily: FONT, fontSize: '13px', color: '#4B4D5A' }).setOrigin(1, 0).setDepth(100);
+    for (var i = 0; i < this.maxHp; i++) this.hpGfx.push(this.add.graphics().setDepth(100).setScrollFactor(0));
+    this.barGfx = this.add.graphics().setDepth(100).setScrollFactor(0);
+    this.barLabel = this.add.text(W - 20, 60, 'Aoe meter', { fontFamily: FONT, fontSize: '14px', color: '#1B1D2A', fontStyle: 'bold' }).setOrigin(1, 0).setDepth(100).setScrollFactor(0);
+    this.barCount = this.add.text(W - 20, 346, '', { fontFamily: FONT, fontSize: '13px', color: '#4B4D5A' }).setOrigin(1, 0).setDepth(100).setScrollFactor(0);
     this.paintHud();
   };
 
@@ -283,6 +400,7 @@
     if (this.dead) return;
     this.dead = true;
     this.stats.deaths++;
+    if (LVL) this.levelDeaths++;
     this.healing = false; this.healAir = false; this.healRing.clear();
     this.resting = false; this.zz.setVisible(false);
     var self = this;
@@ -292,7 +410,7 @@
     this.cameras.main.fadeOut(380, 27, 29, 42);
     this.time.delayedCall(520, function () {
       self.hp = self.maxHp;
-      self.placeHero(BED.x + 50, FLOOR - 24);
+      self.placeHero(self.respawn.x, self.respawn.y);
       self.ants.forEach(function (a) { self.resetAnt(a); });
       self.invUntil = self.t + 1;
       self.dead = false;
@@ -375,7 +493,7 @@
     // pogo: a down-slash that connects bounces the hero up (once per slash) and frees the next down-slash
     if (this.attackDir === 'down' && !this.swingPogo) {
       this.swingPogo = true;
-      this.hero.body.setVelocityY(-Math.sqrt(2 * BASE_G * TU.floatiness * TU.pogoBounce * TILE));
+      this.hero.body.setVelocityY(-Math.sqrt(2 * BASE_G * TU.floatiness * TU.pogoBounce * JT));
       this.jumping = false; this.cut = true;
       this.attackReady = Math.min(this.attackReady, t + 0.08);
       this.stats.pogos = (this.stats.pogos || 0) + 1;
@@ -385,10 +503,90 @@
   Main.prototype.resetAnt = function (a) {
     a.hp = TU.antHP; a.alive = true; a.state = 'patrol'; a.nextTell = this.t + 0.5;
     a.zone.body.enable = true;
-    a.zone.setPosition(a.spot.x, FLOOR - 10);
-    a.zone.body.reset(a.spot.x, FLOOR - 10);
+    a.zone.setPosition(a.spot.x, a.spot.y - 10);
+    a.zone.body.reset(a.spot.x, a.spot.y - 10);
     a.vis.setVisible(true).setScale(1, 1).clearTint();
     a.mark.setVisible(false);
+  };
+
+  // ---------- level mode helpers ----------
+  // Remember where the hero stood safely: both feet on ground or platform, no spikes next to him.
+  Main.prototype.levelSafe = function () {
+    var h = this.hero, fr = Math.round((h.y + 22) / LT);
+    if (Math.abs((h.y + 22) - fr * LT) > 6) return;
+    var cL = Math.floor((h.x - 11) / LT), cR = Math.floor((h.x + 11) / LT), cc = Math.floor(h.x / LT);
+    if (!lvSupport(lvAt(cL, fr)) || !lvSupport(lvAt(cR, fr))) return;
+    for (var k = cc - 1; k <= cc + 1; k++) if (lvAt(k, fr - 1) === '^') return;
+    this.lastSafe = { x: h.x, y: h.y };
+  };
+
+  Main.prototype.levelTouches = function () {
+    var h = this.hero, hr = new Phaser.Geom.Rectangle(h.x - 11, h.y - 22, 22, 44);
+    if (!this.spikeLock) {
+      for (var i = 0; i < this.spikeRects.length; i++) {
+        if (Phaser.Geom.Intersects.RectangleToRectangle(hr, this.spikeRects[i])) { this.hitSpikes(this.spikeRects[i].centerX); return; }
+      }
+    }
+    for (var j = 0; j < this.exitRects.length; j++) {
+      if (Phaser.Geom.Intersects.RectangleToRectangle(hr, this.exitRects[j])) { this.levelComplete(); return; }
+    }
+  };
+
+  // Spikes: lose 1 health, a short knockback, then back to the last safe ground.
+  Main.prototype.hitSpikes = function (fromX) {
+    var self = this;
+    this.stats.spikes = (this.stats.spikes || 0) + 1;
+    this.hp = Math.max(0, this.hp - 1);
+    this.healing = false; this.healAir = false; this.healRing.clear();
+    this.resting = false; this.restPending = -1; this.zz.setVisible(false);
+    this.lastHurtAt = this.t;
+    this.paintHud();
+    this.cameras.main.flash(120, 207, 58, 34);
+    this.shake(1.3);
+    this.flashSprite(this.heroVis, 90);
+    GSAudio.play('hurt');
+    if (this.hp <= 0) { this.die(); return; }
+    this.spikeLock = true;
+    this.stunUntil = this.t + 0.3;
+    this.hero.body.setVelocity(this.hero.x < fromX ? -160 : 160, -260);
+    var token = this.spikeToken = (this.spikeToken || 0) + 1;
+    this.time.delayedCall(260, function () {
+      if (self.spikeToken !== token) return;
+      self.spikeLock = false;
+      if (self.dead || self.complete) return;
+      self.placeHero(self.lastSafe.x, self.lastSafe.y);
+      self.invUntil = self.t + 1;
+      self.stunUntil = self.t + 0.2;
+    });
+  };
+
+  Main.prototype.levelComplete = function () {
+    if (this.complete) return;
+    this.complete = true;
+    this.running = false;
+    this.hero.body.setVelocity(0, 0);
+    this.physics.world.pause();
+    GSAudio.play('heal');
+    var secs = Math.max(0, this.t - this.levelT0), m = Math.floor(secs / 60), sec = Math.floor(secs % 60);
+    var d = this.levelDeaths;
+    el('lv-done-stats').textContent = 'Time: ' + m + ':' + (sec < 10 ? '0' : '') + sec + '. Deaths: ' + d + '.';
+    el('lv-done').hidden = false;
+  };
+
+  Main.prototype.restartLevel = function () {
+    var self = this;
+    el('lv-done').hidden = true;
+    this.spikeToken = (this.spikeToken || 0) + 1; this.spikeLock = false;
+    this.hp = this.maxHp; this.silk = 0;
+    this.respawn = { x: this.spawn.x, y: this.spawn.y };
+    this.placeHero(this.spawn.x, this.spawn.y);
+    this.ants.forEach(function (a) { self.resetAnt(a); });
+    this.levelT0 = this.t; this.levelDeaths = 0;
+    this.invUntil = this.t + 0.5;
+    this.complete = false;
+    this.paintHud();
+    this.cameras.main.centerOn(this.spawn.x, this.spawn.y);
+    this.running = true;
   };
 
   // ---------- update ----------
@@ -417,7 +615,8 @@
       if (onGround && b.velocity.y >= 0) {
         if (!this.wasGround && b.velocity.y >= 0) GSAudio.play('land');
         this.lastGround = t; this.jumping = false;
-        for (var si = 0; si < SOLIDS.length; si++) {
+        if (LVL) this.levelSafe();
+        else for (var si = 0; si < SOLIDS.length; si++) {
           var s = SOLIDS[si];
           if (h.x > s.x + 24 && h.x < s.x + s.w - 24 && Math.abs((h.y + 22) - s.y) < 6) { this.lastSafe = { x: h.x, y: h.y }; break; }
         }
@@ -453,7 +652,7 @@
       if (pressed('jump')) this.bufferT = t;
       var justJumped = false;
       if (control && t - this.bufferT <= BUFFER && t - this.lastGround <= COYOTE) {
-        var v = Math.sqrt(2 * BASE_G * floaty * TU.jumpHeight * TILE);
+        var v = Math.sqrt(2 * BASE_G * floaty * TU.jumpHeight * JT);
         b.setVelocityY(-v);
         this.jumping = true; this.cut = false; this.jumpStartY = h.y; this.lastJumpRise = 0; this.lastGround = -9; this.bufferT = -9; justJumped = true;
         this.stats.jumps++;
@@ -510,7 +709,14 @@
       if (this.healing && TU.healTime <= 0) { /* instant: handled next frame via prog>=1 */ }
 
       // bed rest (Up at the bed, no attack). Waits a moment so Up + Attack still up-slashes.
-      var atBed = onGround && !this.healing && Math.abs(h.x - BED.x) <= 34;
+      var bed = null;
+      for (var bi = 0; bi < this.beds.length; bi++) {
+        var bd = this.beds[bi];
+        if (Math.abs(h.x - bd.x) <= 34 && (!LVL || Math.abs((h.y + 22) - bd.y) < 8)) { bed = bd; break; }
+      }
+      if (LVL && bed && onGround) this.respawn = { x: bed.x, y: bed.y - 22 }; // touching a bed sets the respawn point
+      var atBed = onGround && !this.healing && !!bed;
+      if (bed && LVL) this.restPrompt.setPosition(bed.x, bed.y - 58);
       var canRest = atBed && !this.resting && t - this.lastHurtAt >= 1;
       this.restPrompt.setVisible(canRest);
       if (this.resting) {
@@ -531,7 +737,8 @@
       } else if (pressed('up') && canRest && !c.attack && control) this.restPending = t;
 
       // pit
-      if (h.y - 22 > H + 40) this.fellInPit();
+      if (h.y - 22 > WH + 40) this.fellInPit();
+      if (LVL && !this.dead) this.levelTouches();
     }
 
     this.updateAnts(dt);
@@ -572,7 +779,7 @@
           b.setVelocityX(a.dir * Math.max(300, TU.antSpeed * 3.5));
         }
       } else if (a.state === 'lunge') {
-        if (z.x <= a.spot.minX - 20 || z.x >= a.spot.maxX + 20) b.setVelocityX(0);
+        if (z.x <= a.spot.minX - LANE_PAD || z.x >= a.spot.maxX + LANE_PAD) b.setVelocityX(0);
         if (t >= a.stateEnd) { a.state = 'recover'; a.stateEnd = t + 0.7; b.setVelocityX(0); }
       } else if (a.state === 'recover') {
         b.setVelocityX(b.velocity.x * 0.8);
@@ -583,9 +790,9 @@
       }
       // stay inside the patrol lane so ants never walk into the pit
       if (z.x < 20) { z.x = 20; b.setVelocityX(0); }
-      var maxLane = a.spot.maxX + 25;
-      if (z.x > maxLane && a.state !== 'patrol') { b.reset(maxLane, z.y); b.setVelocityX(0); }
-      if (z.x < a.spot.minX - 25 && a.state !== 'patrol') { b.reset(a.spot.minX - 25, z.y); b.setVelocityX(0); }
+      var maxLane = a.spot.maxX + LANE_CLAMP;
+      if (z.x > maxLane && (LVL || a.state !== 'patrol')) { b.reset(maxLane, z.y); b.setVelocityX(0); }
+      if (z.x < a.spot.minX - LANE_CLAMP && (LVL || a.state !== 'patrol')) { b.reset(a.spot.minX - LANE_CLAMP, z.y); b.setVelocityX(0); }
     }
   };
 
@@ -630,7 +837,8 @@
           healing: self.healing, healAir: self.healAir, resting: self.resting, restPrompt: self.restPrompt.visible, dead: self.dead, stats: Object.assign({}, self.stats),
           touchVisible: GSControls.touchVisible(), source: GSControls.source(),
           ants: self.ants.map(function (a) { return { hp: a.hp, alive: a.alive, state: a.state, x: a.zone.x }; }),
-          platforms: SOLIDS.filter(function (s) { return !s.floor; }),
+          platforms: LVL ? [] : SOLIDS.filter(function (s) { return !s.floor; }),
+          level: LVL ? { name: LVL.name, uid: LVL.uid, w: LVL.w, h: LVL.h, complete: !!self.complete, deaths: self.levelDeaths, time: self.t - self.levelT0, beds: self.beds.length, ants: self.ants.length, respawn: self.respawn, camX: self.cameras.main.scrollX } : null,
           hurtBlink: self.t < self.invUntil, lastJumpRise: self.lastJumpRise || 0, t: self.t, fps: window.__gsGame ? window.__gsGame.loop.actualFps : 0
         };
       },
@@ -638,11 +846,16 @@
       teleport: function (x, y) { self.placeHero(x, y); },
       setSilk: function (n) { self.silk = n; self.paintHud(); },
       setHealth: function (n) { self.hp = n; self.paintHud(); },
-      moveAnt: function (i, x) { var a = self.ants[i]; a.zone.setPosition(x, FLOOR - 10); a.zone.body.reset(x, FLOOR - 10); }
+      moveAnt: function (i, x) { var a = self.ants[i]; a.zone.setPosition(x, a.spot.y - 10); a.zone.body.reset(x, a.spot.y - 10); }
     };
   };
 
   // ---------- boot ----------
+  if (window.GSLevel && window.GSLevel.error) {
+    el('lv-err-msg').textContent = window.GSLevel.error;
+    el('lv-err').hidden = false;
+    return;
+  }
   try {
     var game = new Phaser.Game({
       type: new URLSearchParams(location.search).get('renderer') === 'canvas' ? Phaser.CANVAS : Phaser.AUTO, parent: 'stage', width: W, height: H, backgroundColor: '#E8E1CC',

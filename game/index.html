@@ -7,7 +7,7 @@
 <title>Test room</title>
 <script>
 // Bump BUILD on every release (keep it the same as in ../index.html).
-window.GS_BUILD = "5";
+window.GS_BUILD = "6";
 document.write('<link rel="stylesheet" href="game.css?v=' + GS_BUILD + '">');
 </script>
 </head>
@@ -46,6 +46,23 @@ document.write('<link rel="stylesheet" href="game.css?v=' + GS_BUILD + '">');
     <p>The game plays in landscape.</p>
   </div>
 </div>
+<div class="overlay" id="lv-done" hidden>
+  <div class="panel">
+    <h1>Level complete</h1>
+    <p id="lv-done-stats"></p>
+    <div class="panel-btns">
+      <button type="button" class="pbtn" id="lv-again">Play again</button>
+      <button type="button" class="pbtn seal" id="lv-finish">Done playing</button>
+    </div>
+  </div>
+</div>
+<div class="overlay" id="lv-err" hidden>
+  <div class="panel">
+    <h1>The level can't open</h1>
+    <p id="lv-err-msg"></p>
+    <button type="button" class="pbtn seal" id="lv-err-back">Back to the Level editor</button>
+  </div>
+</div>
 <div class="overlay" id="err" hidden>
   <div class="panel">
     <h1>The game stopped</h1>
@@ -58,7 +75,7 @@ document.write('<script src="https://cdnjs.cloudflare.com/ajax/libs/phaser/3.80.
 </script>
 <script>
 (function () {
-  var files = ['../js/tuning-defs.js', 'audio.js', 'controls.js', 'game.js'];
+  var files = ['../js/tuning-defs.js', 'level.js', 'audio.js', 'controls.js', 'game.js'];
   files.forEach(function (f) { document.write('<script src="' + f + '?v=' + GS_BUILD + '"><\/script>'); });
 })();
 </script>

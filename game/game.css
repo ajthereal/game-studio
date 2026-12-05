@@ -32,6 +32,11 @@ html, body { margin: 0; height: 100%; background: var(--paper); overflow: hidden
 #turn { z-index: 60; display: none; }
 @media (orientation: portrait) { #turn { display: grid; } }
 #err { z-index: 70; }
+#lv-err { z-index: 65; }
+.panel-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px; }
+.pbtn { min-height: 56px; padding: 0 26px; font: 800 1.2rem 'Shippori Mincho B1', Georgia, serif; color: var(--ink); background: var(--card); border: 3px solid var(--ink); border-radius: 3px; box-shadow: 4px 4px 0 var(--ink); cursor: pointer; }
+.pbtn.seal { color: #F7F1E1; background: var(--seal); }
+.pbtn:active { transform: translate(3px, 3px); box-shadow: none; }
 .panel { max-width: 520px; }
 .panel h1 { font: 800 clamp(1.6rem, 6vh, 2.6rem)/1.15 'Shippori Mincho B1', Georgia, serif; margin: 0 0 .5rem; }
 .panel p { margin: 0 0 1rem; font-weight: 400; font-size: 1.1rem; }

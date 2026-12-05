@@ -1,0 +1,168 @@
+{
+  "updated": "2026-12-05",
+  "statuses": {
+    "done": "Done",
+    "building": "Building now",
+    "next": "Next",
+    "planned": "Planned",
+    "later": "Later (parked)"
+  },
+  "tracks": [
+    {
+      "id": "S",
+      "name": "Game Designer tutorial (Studio)",
+      "goal": "Jayden learns design by answering questions and using small tools.",
+      "milestones": [
+        {
+          "id": "S1", "name": "Studio basics", "status": "done", "done": "2026-12-04",
+          "features": [
+            {"id": "S1.1", "name": "Design questions with Lock it in and history", "status": "done", "done": "2026-12-04"},
+            {"id": "S1.2", "name": "Game Doc built from locked answers", "status": "done", "done": "2026-12-04"},
+            {"id": "S1.3", "name": "Sketchbook (upload drawings)", "status": "done", "done": "2026-12-04"},
+            {"id": "S1.4", "name": "Dev requests and Dad replies", "status": "done", "done": "2026-12-04"},
+            {"id": "S1.5", "name": "Milestones M0-M7 and skill badges", "status": "done", "done": "2026-12-04"},
+            {"id": "S1.6", "name": "Home screen app link (paste your secret link)", "status": "done", "done": "2026-12-04"}
+          ]
+        },
+        {
+          "id": "S2", "name": "Game feel (M1)", "status": "done", "done": "2026-12-04",
+          "features": [
+            {"id": "S2.1", "name": "Grey-box test room: run, jump, slash, heal, Varr ants", "status": "done", "done": "2026-12-04"},
+            {"id": "S2.2", "name": "Tuning sliders, presets A/B, Apply with hypothesis", "status": "done", "done": "2026-12-04"},
+            {"id": "S2.3", "name": "After-play playtest log", "status": "done", "done": "2026-12-04"},
+            {"id": "S2.4", "name": "Dev request: aim-down pogo slash", "status": "done", "done": "2026-12-04"},
+            {"id": "S2.5", "name": "Dev request: heal in the air (1 s float)", "status": "done", "done": "2026-12-04"},
+            {"id": "S2.6", "name": "Dev request: rest at a bed to restore health", "status": "done", "done": "2026-12-04"}
+          ]
+        },
+        {
+          "id": "S3", "name": "Level editor (M2)", "status": "done", "done": "2026-12-05",
+          "features": [
+            {"id": "S3.1", "name": "Paint levels with 6 tiles + Start, undo, zoom", "status": "done", "done": "2026-12-05"},
+            {"id": "S3.2", "name": "Trace my sketch", "status": "done", "done": "2026-12-05"},
+            {"id": "S3.3", "name": "Rule checker (8 rules)", "status": "done", "done": "2026-12-05"},
+            {"id": "S3.4", "name": "Play a level in the game", "status": "done", "done": "2026-12-05"}
+          ]
+        },
+        {
+          "id": "S4", "name": "Boss cards (M3) and Economy calculator (M4)", "status": "done", "done": "2026-12-05",
+          "features": [
+            {"id": "S4.1", "name": "Boss cards: phases, attacks, pattern strip", "status": "done", "done": "2026-12-05"},
+            {"id": "S4.2", "name": "Fair-fight checker and fight-length estimate", "status": "done", "done": "2026-12-05"},
+            {"id": "S4.3", "name": "Economy calculator: Nult chart, shop visits", "status": "done", "done": "2026-12-05"},
+            {"id": "S4.4", "name": "Real-choice checker", "status": "done", "done": "2026-12-05"}
+          ]
+        },
+        {
+          "id": "S5", "name": "Progress map (M5), Playtest log (M6), Launch checklist (M7)", "status": "planned",
+          "note": "May be folded into the mini-engine (E4, E7) instead of separate tutorial tools.",
+          "features": [
+            {"id": "S5.1", "name": "Progress map: areas, powers, gates in order", "status": "planned"},
+            {"id": "S5.2", "name": "Playtest log for friends' sessions", "status": "planned"},
+            {"id": "S5.3", "name": "Launch checklist", "status": "planned"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "E",
+      "name": "Mini-engine",
+      "goal": "Arrange everything Jayden designed into one finished, polished game that plays in the browser.",
+      "milestones": [
+        {
+          "id": "E0", "name": "Direction and mockup", "status": "building",
+          "features": [
+            {"id": "E0.1", "name": "Roadmap screen in the Studio (this list)", "status": "building"},
+            {"id": "E0.2", "name": "Mockup: World map and Build & Play", "status": "building"},
+            {"id": "E0.3", "name": "Dad approves the direction", "status": "next"}
+          ]
+        },
+        {
+          "id": "E1", "name": "World map and Build & Play (build 0.1)", "status": "planned",
+          "goal": "Title screen to tutorial to Varr camp, playable as one game.",
+          "features": [
+            {"id": "E1.1", "name": "One game data file the engine plays (all rooms, links, settings)", "status": "planned"},
+            {"id": "E1.2", "name": "World map: rooms from his levels, grouped into areas", "status": "planned"},
+            {"id": "E1.3", "name": "Doors: Exit 'leads to' another room", "status": "planned"},
+            {"id": "E1.4", "name": "Start room and opening (hero lies down 3 s, then gets up)", "status": "planned"},
+            {"id": "E1.5", "name": "Title screen: The Boss Rooms + his cover", "status": "planned"},
+            {"id": "E1.6", "name": "Save at beds (on the device), Continue / New game", "status": "planned"},
+            {"id": "E1.7", "name": "Build & Play: whole game from the title screen", "status": "planned"},
+            {"id": "E1.8", "name": "Publish: numbered build with its own link to share", "status": "planned"},
+            {"id": "E1.9", "name": "What's new in build 0.x (changelog Jayden sees)", "status": "planned"}
+          ]
+        },
+        {
+          "id": "E2", "name": "Room inspector, Nults and the hub (build 0.2)", "status": "planned",
+          "features": [
+            {"id": "E2.1", "name": "Inspector: tap any object to set its details", "status": "planned"},
+            {"id": "E2.2", "name": "Nults: enemy drops and chests", "status": "planned"},
+            {"id": "E2.3", "name": "Death: Nults dropped in a web circle, hit it to get them back", "status": "planned"},
+            {"id": "E2.4", "name": "Vines rest hub with Clairge, Sword master Jibb, Weary adventurer", "status": "planned"},
+            {"id": "E2.5", "name": "NPC talk lines", "status": "planned"},
+            {"id": "E2.6", "name": "Shop from the economy calculator: Health upgrade, Protection amulet, Map, Compass", "status": "planned"},
+            {"id": "E2.7", "name": "Map and compass work in the game", "status": "planned"}
+          ]
+        },
+        {
+          "id": "E3", "name": "Enemies and bosses (build 0.3)", "status": "planned",
+          "features": [
+            {"id": "E3.1", "name": "Varr ant fly and Varr guard (weak spots)", "status": "planned"},
+            {"id": "E3.2", "name": "Boss engine that plays his boss cards (tells, attacks, punish windows, phases)", "status": "planned"},
+            {"id": "E3.3", "name": "Fallen general boss room (2 platforms)", "status": "planned"},
+            {"id": "E3.4", "name": "Forest fly boss (swoop, web kunais)", "status": "planned"},
+            {"id": "E3.5", "name": "Boss rewards: a new skill", "status": "planned"}
+          ]
+        },
+        {
+          "id": "E4", "name": "Powers and progression (build 0.4)", "status": "planned",
+          "features": [
+            {"id": "E4.1", "name": "Web kunais power (heal on the fly's corpse to get it)", "status": "planned"},
+            {"id": "E4.2", "name": "Kunai moment: game stops, shows the move, try it for a Nult chest", "status": "planned"},
+            {"id": "E4.3", "name": "Kunai gate: pull the key to open the gate", "status": "planned"},
+            {"id": "E4.4", "name": "Vine forest: moss-infected adventurers, vine pit", "status": "planned"},
+            {"id": "E4.5", "name": "Free backtracking between areas", "status": "planned"},
+            {"id": "E4.6", "name": "Progress map view in the editor", "status": "planned"}
+          ]
+        },
+        {
+          "id": "E5", "name": "Art and asset library", "status": "planned",
+          "features": [
+            {"id": "E5.1", "name": "Choose the art tool (Retro Diffusion or PixelLab) and art style", "status": "planned"},
+            {"id": "E5.2", "name": "Asset library: upload art, give it a role (hero, Varr ant, forest tiles)", "status": "planned"},
+            {"id": "E5.3", "name": "Hero sprite with run, jump, slash, heal animations", "status": "planned"},
+            {"id": "E5.4", "name": "Tilesets per area and backgrounds", "status": "planned"},
+            {"id": "E5.5", "name": "Enemy, boss and NPC sprites", "status": "planned"},
+            {"id": "E5.6", "name": "Grey boxes stay until art arrives", "status": "planned"}
+          ]
+        },
+        {
+          "id": "E6", "name": "Sound, menus and polish", "status": "planned",
+          "features": [
+            {"id": "E6.1", "name": "Music and sound effect slots", "status": "planned"},
+            {"id": "E6.2", "name": "Pause menu, settings, controller support", "status": "planned"},
+            {"id": "E6.3", "name": "Difficulty levels", "status": "planned"},
+            {"id": "E6.4", "name": "Calm ending (rest at the village) and credits", "status": "planned"},
+            {"id": "E6.5", "name": "Final names on screen (Voul, Voul meter, Varr ants)", "status": "planned"}
+          ]
+        },
+        {
+          "id": "E7", "name": "Playtest and launch (version 1.0)", "status": "planned",
+          "features": [
+            {"id": "E7.1", "name": "Friends playtest builds; Jayden does not look; feedback log", "status": "planned"},
+            {"id": "E7.2", "name": "Fix list from 2+ testers saying the same thing", "status": "planned"},
+            {"id": "E7.3", "name": "Trailer: hero looking at the camp, gameplay, title", "status": "planned"},
+            {"id": "E7.4", "name": "itch.io page, pay what you want", "status": "planned"},
+            {"id": "E7.5", "name": "Version 1.0 for Dominic and friends", "status": "planned"}
+          ]
+        },
+        {
+          "id": "EX", "name": "Parked (not in version 1)", "status": "later",
+          "features": [
+            {"id": "EX.1", "name": "Area 4: the cliff of vines", "status": "later"}
+          ]
+        }
+      ]
+    }
+  ]
+}

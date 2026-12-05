@@ -210,6 +210,11 @@ Tools unlock as before (when their milestone is current). Data in the `answers` 
 - The sticky bar shows "Checker: N to look at"; tapping it scrolls to the checker (in portrait the checker sits above the phases / inputs).
 - The chart is drawn for the card's real width (redrawn when the iPad turns), so its text stays readable in portrait. Tap or drag on it to read a minute. "Show the numbers as a list" gives the same data as text.
 
+## Roadmap
+- `content/roadmap.json` is the master list of features and milestones for the Studio (track S, the Game Designer tutorial) and the mini-engine (track E). Claude updates statuses (`done` / `building` / `next` / `planned` / `later`), done dates and `updated` in the same commit as each build.
+- Screen `#/roadmap` (code `js/roadmap.js`), read-only, for Jayden and Dad: Home tile "Roadmap" (always open) and a "Roadmap" entry in the menu. Top: a segmented bar per track (one segment per milestone) with "N of M features done", and "Updated <date>". Filter chips All / Not done yet / Done. Milestone cards with status chip, done date, goal/note, "N of M done" and a feature checklist that opens and closes; building and next milestones start open, the rest closed.
+- Loaded with fetch on each visit (`?v=GS_BUILD`, no-store). If it fails: "Can't load the roadmap. Check Wi-Fi and reopen." with a Try again button.
+
 ### After this
 Progress map (M5), Playtest log (M6), Launch checklist (M7).
 

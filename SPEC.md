@@ -193,6 +193,23 @@ Tools unlock as before (when their milestone is current). Data in the `answers` 
 - **Real-choice checker** (✓/!, "Why?"), from the M4 goal "every shop visit is a real choice": 1. At the first visit the player can afford at least one item ("nothing to buy feels bad"). 2. They can't afford everything ("if you can buy it all, there is no choice"). 3. No item costs less than 1 minute of play ("too cheap to matter"). 4. Every item is affordable by the end of the last area. 5. Health upgrade time matches his plan within ±30 %. 6. Death cost: "one death costs about N Nults, about M min of play" — ! above 3 minutes ("players may quit").
 - Buttons: Save as A / B, Load A / B, Reset to my answers, Lock it in.
 
+### Decisions made while building (Phase 4)
+- Routes: `#/bosses` (list of cards + "New boss"), `#/bosses/<uid>` (one card), `#/economy`. Code: `js/boss-rules.js` and `js/economy-model.js` (pure, no DOM), `js/boss-cards.js`, `js/economy.js` (screens), `js/tool-ui.js` (stepper, autosave, checker panel, notes shared by both).
+- First-open cards are written as draft rows at once. They are only made when there is no `boss:` row at all, so deleting both never brings them back.
+- Fallen general: boss1-attacks ("Warning, then attack, then punish window") is a rule, not attack names, so each phase starts with one unnamed attack (empty tell). His rule is quoted in the Why? of checker rule 3. Forest fly: "then back to swoop" means the pattern loops, so parts starting "back to" are not made into attacks.
+- Phases: startsAt must stay between the next and the previous phase. "Add phase" copies the last phase's attacks at half its startsAt (so rule 5 flags it until he changes something); at most 5 phases.
+- Rule 4 shows "the player can take N of the hardest hits" per phase (N = floor(startHealth / max damage)); ! when one attack does ≥ half of startHealth.
+- Rule 6 with phases: each phase covers the health from its startsAt to the next one, using that phase's own loop. One phase = exactly the formula above. "If the player never misses a punish window."
+- Rule 7 shows a quote mark, not ✓/!, unless boss1-fair is missing (then ! with a link to the question).
+- Rule 2 uses the ant-warning answer's seconds (0.5) when it has a number, else the tuned antTell.
+- Economy: the buy order is strict. At a shop the player buys the next item if they can afford it, else saves for it (they don't skip ahead). The first-shop card lists every item they could afford on its own.
+- Deaths are spread evenly inside every area (also the tutorial); each loses the carried Nults minus recoverChance. Rule 6 uses the average loss, and names the worst area when it is clearly worse. death-revisit → recoverChance: all 0, half 50, drop 70, keep 100, own idea 70 if it talks about getting them back.
+- Shop item prices come from the last number in the text ("Map 70 nults" → Map, 70). Unknown sources start at 10 Nults × 1 a minute.
+- Editing after "Lock it in" (boss or economy) autosaves a draft, as with questions: the Game Doc keeps the last locked version until he locks again. There is no read-only mode.
+- Game Doc: a "Bosses" section (after Boss 2) lists locked cards; the calculator summary is an extra item at the end of the existing "Economy" section, because the question bank already has an "Economy" section. Both only show once their tool is open.
+- The sticky bar shows "Checker: N to look at"; tapping it scrolls to the checker (in portrait the checker sits above the phases / inputs).
+- The chart is drawn for the card's real width (redrawn when the iPad turns), so its text stays readable in portrait. Tap or drag on it to read a minute. "Show the numbers as a list" gives the same data as text.
+
 ### After this
 Progress map (M5), Playtest log (M6), Launch checklist (M7).
 
